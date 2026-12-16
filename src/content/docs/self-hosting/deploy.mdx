@@ -1,119 +1,173 @@
 ---
 title: Deploy to Cloudflare
-description: Deploy Spantail to your own Cloudflare account with Cloudflare Workers Builds, or manually with Wrangler.
+description: Deploy Spantail to your own Cloudflare account with the Deploy to Cloudflare button, upgrade it, and go back.
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-Spantail is designed to be deployed to your own Cloudflare account. The recommended path is a
-**fork connected to [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)**:
-after a one-time setup, every push — and GitHub's **Sync fork** button — deploys automatically,
-running database migrations first. You never commit per-instance IDs, so staying up to date with
-upstream never conflicts.
+After this page Spantail runs on your own Cloudflare account, and you know how to upgrade it.
 
-If you would rather drive the deploy from your own machine, a [manual Wrangler
-flow](#deploy-manually-with-wrangler) is kept below.
+The **Deploy to Cloudflare** button copies the app into a new GitHub repository of yours, creates the
+database and the storage it needs, and deploys it. From then on, every push to that repository deploys.
 
-## Try it locally first
+## What you need
 
-To run Spantail on your machine before deploying — local D1 emulation, no Cloudflare resources:
+- A **Cloudflare account** with **R2 enabled**. Open **R2 Object Storage** in the dashboard and enable it before
+  you press the button. R2 has a free tier, but Cloudflare asks for a payment method.
+- A **GitHub account**, or an organization where you can create a repository.
 
-```bash
-git clone https://github.com/spantail/spantail.git
-cd spantail
-pnpm install
-
-# create local env vars, then set BETTER_AUTH_SECRET (>= 32 chars)
-cp apps/web/.dev.vars.example apps/web/.dev.vars
-
-pnpm db:migrate:local   # apply migrations to the local D1 emulator
-pnpm dev                # SPA + Worker on http://localhost:5173
-```
-
-See [Configuration](/self-hosting/configuration/) for every value in `.dev.vars`. The recommended
-deploy below needs no local Node, pnpm, or Wrangler **to deploy** — only a GitHub account and a
-Cloudflare account (a database backup during an upgrade does use local Wrangler).
-
-## Deploy with Workers Builds (recommended)
+## Deploy with the button
 
 <Steps>
 
-1. **Fork the repository** on GitHub (`Fork` → your account or an organization). A fork of a public
-   repository is itself public — which is fine here, because you commit no secrets or per-instance
-   IDs (they live in Cloudflare). If you require a private repository, push a private mirror instead
-   and upgrade by merging from upstream; the **Sync fork** button only works on a real fork, though
-   Workers Builds itself supports private repositories.
+1. **Press the button** and sign in to Cloudflare.
 
-2. **Create the D1 database and R2 bucket** in your Cloudflare account. You can use the dashboard
-   (**Storage & Databases → D1** and **R2**) or Wrangler:
+   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/spantail/spantail/tree/main/apps/web)
 
-   ```bash
-   wrangler d1 create spantail-db
-   wrangler r2 bucket create spantail-uploads
-   ```
+2. **Fill in the form.**
 
-   Copy the D1 **`database_id`** from the output — it is the one per-instance value you supply
-   below.
+   | Field | What to enter |
+   | --- | --- |
+   | Git account | The GitHub account or organization that gets the new repository. The first time, connect GitHub here. |
+   | Create a private Git repository | Off by default. Turn it on to keep the repository private. |
+   | Project name | The name of the Worker and of the repository. It becomes part of the address. |
+   | D1 database | **Create new**, and a name. The location hint is where the database is kept; it can't be changed later. Leave read replication off. |
+   | R2 bucket | **Create new**, and a name. |
+   | `BETTER_AUTH_SECRET` | A random value of at least 32 characters. Generate one with `openssl rand -base64 32`. |
+   | `APP_ENV` | Leave `development`. The deploy command sets it to `production`. |
+   | Build command, deploy command | Leave `pnpm run build` and `pnpm run deploy`. |
 
-   :::note
-   R2 must be enabled on the account before the bucket can be created; Cloudflare requires a
-   payment method to enable it (R2 still has a free tier).
+   Leave everything else as it is.
+
+   :::caution[Check that the database and the bucket are new]
+   If your Cloudflare account already has a database named `spantail-db` or a bucket named `spantail-uploads`, the form
+   selects the existing one, and the new deployment would use the data in it. Choose **Create new** and enter
+   another name.
    :::
 
-3. **Create the Worker from your fork.** In the dashboard, go to **Workers & Pages → Create →
-   Connect GitHub**, install the Cloudflare GitHub app for your fork, and select it. Then set:
+3. **Deploy.** The build takes a few minutes: it sets up the database, then deploys to
+   `https://<project name>.<Cloudflare account subdomain>.workers.dev`.
 
-   - **Project name:** `spantail` — match `name` in `apps/web/wrangler.jsonc`. If they differ,
-     Cloudflare opens a pull request against your fork to reconcile the name, which would conflict
-     with Sync fork.
-   - **Build command:** clear it if a value is pre-filled — it must be empty.
-   - **Deploy command:** replace the pre-filled default with `pnpm run deploy:ci`.
-   - **Advanced settings → Path:** `apps/web`
-   - **Advanced settings → Add variable:** `D1_DATABASE_ID` = the `database_id` from step 2
+4. **Register the first administrator right away.** Open that address and create your Spantail account. Until you do,
+   anyone who opens the address can register as the administrator.
 
-   `deploy:ci` builds, applies migrations to your remote database, and deploys — all in one command.
-   The `D1_DATABASE_ID` build variable is injected into the build, so nothing per-instance is ever
-   committed to your fork.
-
-4. **Set the session-signing secret.** Add a Worker **secret** named `BETTER_AUTH_SECRET` (a value
-   of at least 32 characters) — in the Worker's **Settings → Variables and Secrets**, or with
-   Wrangler once the Worker exists:
-
-   ```bash
-   wrangler secret put BETTER_AUTH_SECRET --name spantail   # paste e.g. `openssl rand -base64 32`
-   ```
-
-   :::caution
-   Without this secret the Worker **fails closed** — any request that touches auth or session code
-   errors out rather than signing sessions with a forgeable value. It is a Worker secret, not a
-   build variable.
-   :::
-
-5. **Deploy.** Save the setup to trigger the first build; it applies all migrations and deploys the
-   Worker to its `*.workers.dev` URL. `BETTER_AUTH_URL` can stay unset — Spantail derives its origin
-   from the request (see [Configuration](/self-hosting/configuration/) to pin a custom domain).
+   ![The "Create the first admin" page of a new
+   instance.](../../../assets/getting-started/01-signup.png)
 
 </Steps>
 
-### Upgrading
+The [initial setup wizard](/self-hosting/setup-wizard/) follows. Email, sign-in with Google or GitHub, and the other
+optional settings are in [Configuration](/self-hosting/configuration/).
 
-On your fork's page, click **Sync fork** to pull the latest release from upstream. Workers Builds
-picks up the push and runs `deploy:ci` — migrations then deploy — automatically. Because your fork
-carries no committed per-instance IDs, Sync fork never conflicts.
+## Your repository
 
-Before a major upgrade, back up your database (`wrangler d1 export spantail-db --remote`); Cloudflare
-[D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) also lets you restore
-to a point in time.
+The new repository holds only the app: the contents of `apps/web` in
+[`spantail/spantail`](https://github.com/spantail/spantail). The names you chose and the database ID are in its
+`wrangler.jsonc`.
 
-#### Upgrading from V1 to V2
+**Every push to the production branch deploys.** The deployment applies new database migrations first. To change
+the configuration, edit `wrangler.jsonc` and push.
+
+## Upgrading
+
+{/* Keep these steps the same as "Upgrading" in apps/web/README.md of spantail/spantail. */}
+
+Your repository shares no history with `spantail/spantail`, so **Sync fork** and `git merge` do not work. Replace its
+files with those of the release, and keep your `wrangler.jsonc`. You need the local
+[requirements](/self-hosting/#requirements).
+
+<Steps>
+
+1. **Read the [release notes](https://github.com/spantail/spantail/releases)** for anything to do by hand, and back up
+   the database, as one file for the tables and one for the data:
+
+   ```bash
+   pnpm install
+   pnpm exec wrangler d1 export DB --remote --no-data --output=../spantail-schema.sql
+   pnpm exec wrangler d1 export DB --remote --no-schema --output=../spantail-data.sql
+   ```
+
+2. **Take the release** in a clean checkout of your repository (`v2.1.0` here):
+
+   ```bash
+   git fetch --depth 1 https://github.com/spantail/spantail.git tag v2.1.0
+   git read-tree --reset -u v2.1.0:apps/web
+   git checkout HEAD -- wrangler.jsonc
+   ```
+
+   This overwrites changes you made to any other file. `git diff --cached` shows what changed.
+
+3. **Compare your configuration with the release's**, and copy over what is new, such as a binding. Your own names and
+   IDs stay:
+
+   ```bash
+   git diff HEAD:wrangler.jsonc v2.1.0:apps/web/wrangler.jsonc
+   ```
+
+4. **Commit and push.** The push migrates the database and deploys.
+
+   ```bash
+   git add --all
+   git commit -m "Upgrade to v2.1.0"
+   git push
+   ```
+
+</Steps>
+
+### Going back
+
+What was recorded after the upgrade is lost.
+
+<Steps>
+
+1. **Restore the database** to a time just before the upgrade, with
+   [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/). It reaches back 7 days on the
+   Workers Free plan and 30 days on the Workers Paid plan.
+
+   ```bash
+   pnpm exec wrangler d1 time-travel restore DB --timestamp=2026-12-17T09:00:00Z
+   ```
+
+2. **Revert the upgrade commit and push.**
+
+   ```bash
+   git revert --no-edit <upgrade commit>
+   git push
+   ```
+
+</Steps>
+
+If the upgrade is too long ago for Time Travel, use the backup. It loads only into a new, empty database, not into the
+one that still has its tables. In place of step 1, create a database and load the two files in this order. If Wrangler
+offers to add the database to your configuration, answer no.
+
+```bash
+pnpm exec wrangler d1 create spantail-restored
+pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-schema.sql
+pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-data.sql
+```
+
+In step 2, before you push, set `database_name` and `database_id` in `wrangler.jsonc` to the new database's name and ID,
+and commit.
+
+### Upgrading from V1 to V2
 
 The upgrade to `v2.0.0` carries your V1 AI agent sessions (shown in the app as agent activity) over and retires registered agents and
 their agent access tokens. Work entries and reports are never lost in the upgrade.
 
-- **Back up first**, as above.
+- **Back up first.** Run this outside your copy of the repository, whose `wrangler.jsonc` may not hold the
+  database ID:
+
+  ```bash
+  npx wrangler d1 export spantail-db --remote --no-data --output=spantail-schema.sql
+  npx wrangler d1 export spantail-db --remote --no-schema --output=spantail-data.sql
+  ```
+- **An instance deployed from a fork** keeps its fork and its build settings. Click **Sync fork** on the fork's
+  page; the push migrates the database and deploys. For one deployed by hand, follow the
+  [upgrade runbook](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-an-existing-instance).
 - **If your instance is very large** — hundreds of thousands of V1 model calls or more — rehearse
-  the upgrade on a copy of the database first. The steps are in the
-  [upgrade runbook](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200).
+  the upgrade on a copy of the database first. The steps are under
+  [Upgrading to `v2.0.0`](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200).
 - **After the upgrade, tell your users to sign in again.** The V1 Claude Code plugin stops sending
   at once, and activity from then on is not recorded until each user, on every device:
   1. updates the [Claude plugin](/guides/tools/claude-plugin/), and
@@ -122,136 +176,127 @@ their agent access tokens. Work entries and reports are never lost in the upgrad
   user's "Claude Code - Unknown" agent. Their agent time reads **Unknown**, because V1 counted waiting
   time too, and they have no title.
 
-## Deploy manually with Wrangler
+## Deploy by hand with Wrangler
 
-If you prefer to deploy from your own machine, provision the resources and deploy directly. This
-needs the local [requirements](/self-hosting/) (Node, pnpm, Wrangler).
+To deploy from your own machine instead of a connected repository, you need the local
+[requirements](/self-hosting/#requirements).
 
 <Steps>
 
-1. **Clone and install.**
+1. **Clone, install, and sign in to Cloudflare.**
 
    ```bash
    git clone https://github.com/spantail/spantail.git
    cd spantail
    pnpm install
+   pnpm -C apps/web exec wrangler login
    ```
 
-2. **Create the resources** and copy the generated D1 ID into `apps/web/wrangler.jsonc`.
+2. **Create the database and the bucket.** If Wrangler offers to add them to your configuration, answer no.
 
    ```bash
-   wrangler d1 create spantail-db
-   wrangler r2 bucket create spantail-uploads
+   pnpm -C apps/web exec wrangler d1 create spantail-db
+   pnpm -C apps/web exec wrangler r2 bucket create spantail-uploads
    ```
 
-   Set the returned `database_id` in the `d1_databases` block of `apps/web/wrangler.jsonc` (it ships
-   with a placeholder ID).
+   In `apps/web/wrangler.jsonc`, replace the placeholder `database_id` with the ID from the output.
 
-3. **Set the session-signing secret.** Generate a value of at least 32 characters.
+3. **Set the session secret.** Paste a value of at least 32 characters, for example from `openssl rand -base64 32`.
+   If Wrangler asks whether to create the Worker, answer yes.
 
    ```bash
-   pnpm --filter web exec wrangler secret put BETTER_AUTH_SECRET   # paste e.g. `openssl rand -base64 32`
+   pnpm -C apps/web exec wrangler secret put BETTER_AUTH_SECRET
    ```
 
-   :::caution
-   Without this secret the Worker **fails closed** — any request that touches auth or
-   session code errors out rather than signing sessions with a forgeable value.
-   :::
-
-4. **Apply migrations, then deploy.** Order matters — migrate before deploy.
+4. **Deploy.** This builds the app, migrates the database, and deploys.
 
    ```bash
-   pnpm db:migrate:remote
    pnpm run deploy
    ```
 
-   Use `pnpm run deploy` (not `pnpm deploy`, which is a built-in pnpm command).
+   Use `pnpm run deploy`, not `pnpm deploy`, which is a different pnpm command.
+
+5. **Register the first administrator right away**, as [above](#deploy-with-the-button).
 
 </Steps>
 
-## After deploying
+To upgrade, follow the
+[runbook](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-an-existing-instance).
 
-By default the app derives its origin from each request, so links and OAuth callbacks work on the
-`*.workers.dev` URL with no extra configuration. To pin a canonical origin — a custom domain, or a
-proxy that rewrites the host — set **`BETTER_AUTH_URL`**. This and the optional secrets for
-email and for signing in with Google or GitHub are covered on the [Configuration](/self-hosting/configuration/) page.
+## Try it on your own machine
 
-If a proxy in front of the instance applies path-scoped rules — for example a Cloudflare Access
-policy that bypasses SSO for `/api` and `/mcp` — make those path matchers tolerate a doubled
-slash (`//api/…`), or match on a prefix that covers it. A client configured with a
-trailing-slash base URL can emit such a path (the plugin's MCP endpoint URL is one it cannot
-normalize itself), and the Worker collapses doubled slashes only once the request reaches it.
+This needs no Cloudflare account, only the local [requirements](/self-hosting/#requirements).
 
-![The deployed instance loaded at its Workers URL, showing the "Create the first admin"
-page.](../../../assets/getting-started/01-signup.png)
+```bash
+git clone https://github.com/spantail/spantail.git
+cd spantail
+pnpm install
+pnpm db:migrate:local   # set up a local database
+pnpm dev                # http://localhost:5173
+```
 
-With the Worker live, the first person to sign up becomes the instance administrator. Continue
-to the [Initial setup wizard](/self-hosting/setup-wizard/).
-
-### Custom domain behind Cloudflare Access
+## Custom domain behind Cloudflare Access
 
 To serve the instance only from your own domain behind
 [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/), Access must
-be the only way in. Wrangler turns the `*.workers.dev` URL back on at every deploy unless told
-otherwise, and that URL — like the Worker's Version and Preview URLs — bypasses Access. Opt out per
-instance with the `WORKERS_DEV` build variable, so nothing is committed to your fork:
+be the only way in. The `*.workers.dev` address and the Worker's Version and Preview URLs bypass Access, so turn
+them off.
 
 <Steps>
 
 1. **Add the custom domain.** In the Worker's **Settings → Domains & Routes**, add a
    [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
-   on a zone in your account, and protect it with an Access application.
+   on a zone in your Cloudflare account, and protect it with an Access application.
 
 2. **Set `BETTER_AUTH_URL`** to the custom domain's origin (for example
-   `https://spantail.example.com`) so links and OAuth callbacks never point at the `*.workers.dev`
-   URL. See [Configuration](/self-hosting/configuration/).
+   `https://spantail.example.com`), so that links and sign-in always use it. See
+   [Configuration](/self-hosting/configuration/#environment-variables--secrets).
 
-3. **Turn off `workers.dev`** by deploying with `WORKERS_DEV=false`. The build then sets
-   `workers_dev` and `preview_urls` to `false`, which disables the `*.workers.dev` URL and the
-   Version and Preview URLs on that deploy and every later one.
+3. **Turn off the other addresses.** Add these two lines at the top level of `wrangler.jsonc`, then push (or run
+   `pnpm run deploy` if you deploy by hand). They stay off in later deployments and upgrades.
 
-   - **Workers Builds:** add the build variable `WORKERS_DEV` = `false` in the Worker's
-     **Settings → Build → Build variables and secrets**, next to `D1_DATABASE_ID`, then trigger a
-     new build (for example, retry the latest build).
-   - **Manual deploy:** run `WORKERS_DEV=false pnpm run deploy`. This writes both keys into your
-     local `apps/web/wrangler.jsonc` (like the D1 ID), so later deploys from that copy stay opted
-     out.
+   ```json
+   "workers_dev": false,
+   "preview_urls": false,
+   ```
 
-4. **Verify.** The `*.workers.dev` URL now answers `404`, while the custom domain shows the Access
-   login:
+4. **Verify.** The `*.workers.dev` address now answers `404`, while the custom domain shows the Access
+   sign-in:
 
    ```bash
-   curl -sI https://spantail.<your-subdomain>.workers.dev | head -n 1   # HTTP/2 404
+   curl -sI https://<project name>.<Cloudflare account subdomain>.workers.dev | head -n 1   # HTTP/2 404
    ```
 
 </Steps>
 
-To undo the opt-out, remove the `WORKERS_DEV` build variable — for a manual deploy, delete the
-`workers_dev` and `preview_urls` lines from `apps/web/wrangler.jsonc` instead — and deploy again: the
-`*.workers.dev` URL comes back. Version and Preview URLs stay off until you turn them on again in
-**Settings → Domains & Routes**.
+To bring the addresses back, set both lines to `true` and deploy again.
 
-#### Paths remote MCP clients reach without Access
+If a proxy or an Access policy has rules for single paths, such as `/api` and `/mcp`, let them also match a doubled
+slash (`//api/…`). A client whose server address ends in a slash can send such a path.
 
-A remote MCP client — a Claude connector, or Claude Code's HTTP MCP server — calls the instance
-from outside your browser, so it cannot pass the Access login. Signing it in still happens in your
-browser, behind Access, but these paths must bypass Access (an Access policy with the **Bypass**
-action, or a separate Access application, scoped to them):
+### Paths to open in Access
 
-| Path | What the client uses it for |
-| --- | --- |
-| `/mcp` | The MCP endpoint itself. It answers a client without a valid credential with the MCP authorization challenge. |
-| `/.well-known/oauth-protected-resource*` | The endpoint's protected-resource metadata, where the client finds the authorization server. |
-| `/.well-known/oauth-authorization-server*` | The authorization server's metadata. |
-| `/api/auth/oauth2/token` | The token endpoint, where the client exchanges the authorization for its token and refreshes it. |
+The callers below reach the instance from outside the browser and cannot pass the Access sign-in, so they do not work
+until their paths are open. Add each path of the callers you use as a
+[public path](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/#make-specific-paths-public)
+of the Access application:
 
-Everything else, including the sign-in and consent pages and `/api/auth/oauth2/authorize`, stays
-behind Access. Spantail checks every credential itself, so a bypassed path accepts nothing without
-one. The authorization server's issuer is the instance's base URL — `BETTER_AUTH_URL`, set in step 2
-above — so clients are sent to the custom domain.
+| Caller | Paths | Used for |
+| --- | --- | --- |
+| The CLI, including its local MCP server (`spantail mcp`) | `/api/v2/*` | Signing in on a device, and every command |
+| Agent activity sent from signed-in devices | `/api/otlp/*`<br />`/api/v2/ingest/agent-sessions` (within `/api/v2/*`) | Recording agent sessions |
+| GitHub | `/api/github/webhook` | The GitHub App's webhook |
+| Remote MCP clients, such as a Claude connector or Claude Code's HTTP MCP server | `/mcp`<br />`/.well-known/oauth-protected-resource*`<br />`/.well-known/oauth-authorization-server*`<br />`/api/auth/oauth2/token` | The MCP endpoint, finding out how to sign in, and getting tokens |
+| [OAuth apps](/admin/oauth-apps/) | `/api/v2/*`<br />`/api/auth/oauth2/token`<br />`/api/auth/device/code` (script apps only) | The REST API, getting tokens, and asking for a code |
 
-[OAuth apps](/admin/oauth-apps/) an admin registers call the instance from outside a browser too.
-Besides `/api/auth/oauth2/token`, they need `/api/v2/*` (the REST API they call) and, for script
-apps, `/api/auth/device/code` (where they ask for a code) to bypass Access. People still allow
-them in the browser, behind Access, including on the `/device` page where they enter a script
-app's code.
+Keep everything else behind Access, including the pages where people sign in and approve a device or an app, and the
+GitHub App's setup: those run in the browser.
+
+Spantail itself checks the credential, or GitHub's signature, on the open paths. A few requests under `/api/v2/*` need
+none, such as starting a CLI sign-in or reading which sign-in methods are on.
+
+## Remove an instance
+
+This deletes all data for good. In Cloudflare, delete the Worker, the D1 database, and the R2 bucket (empty it first).
+Delete the GitHub repository. Then delete the token named **&lt;project name&gt; build token** under
+**API Tokens** in your Cloudflare profile.

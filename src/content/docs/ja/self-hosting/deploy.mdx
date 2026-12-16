@@ -1,258 +1,253 @@
 ---
 title: Cloudflare へデプロイ
-description: Cloudflare Workers Builds、または Wrangler による手動デプロイで Spantail を自分の Cloudflare アカウントへ。
+description: Deploy to Cloudflare ボタンで Spantail を自分の Cloudflare アカウントにデプロイし、アップグレードする。元に戻す方法も。
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-Spantail は、あなた自身の Cloudflare アカウントへのデプロイを前提に設計されています。推奨経路は
-**フォークを [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) に
-連携する**方法です。一度設定すれば、push も GitHub の **Sync fork** ボタンも、先にマイグレーションを
-実行してから自動でデプロイします。インスタンス固有の ID をコミットしないため、upstream への追従で
-衝突することもありません。
+このページを読むと、自分の Cloudflare アカウントで Spantail を動かし、アップグレードできるようになります。
 
-自分のマシンからデプロイしたい場合は、[Wrangler による手動デプロイ](#wrangler-による手動デプロイ)を
-下に残しています。
+**Deploy to Cloudflare** ボタンを押すと、アプリが自分の新しい GitHub リポジトリにコピーされ、必要なデータベースとストレージが作られて、デプロイされます。以降は、そのリポジトリに push するたびにデプロイされます。
 
-## まずローカルで試す
+## 用意するもの
 
-デプロイ前に手元で動かす場合 — ローカルの D1 エミュレーションを使い、Cloudflare リソースは不要です。
+- **R2 を有効にした Cloudflare アカウント**。ボタンを押す前に、ダッシュボードの **R2 Object Storage** を開いて有効にします。R2 には無料枠がありますが、支払い方法の登録が必要です。
+- **GitHub アカウント**。リポジトリを作成できる組織でもかまいません。
 
-```bash
-git clone https://github.com/spantail/spantail.git
-cd spantail
-pnpm install
-
-# ローカル用の環境変数を作成し、BETTER_AUTH_SECRET（32 文字以上）を設定
-cp apps/web/.dev.vars.example apps/web/.dev.vars
-
-pnpm db:migrate:local   # ローカル D1 エミュレーターにマイグレーションを適用
-pnpm dev                # SPA + Worker を http://localhost:5173 で起動
-```
-
-`.dev.vars` の各値については[設定](/ja/self-hosting/configuration/)を参照してください。推奨経路は
-**デプロイ自体**にはローカルの Node・pnpm・Wrangler は不要で、GitHub アカウントと Cloudflare アカウント
-だけで完結します(アップグレード時のデータベースバックアップにはローカルの Wrangler を使います)。
-
-## Workers Builds でデプロイ（推奨）
+## ボタンでデプロイする
 
 <Steps>
 
-1. GitHub で**リポジトリをフォーク**します(`Fork` → 自分のアカウントまたは Organization)。公開リポジトリ
-   のフォークはそれ自体も公開になりますが、ここでは問題ありません — シークレットやインスタンス固有の ID を
-   コミットしないためです(いずれも Cloudflare 側にあります)。プライベートなリポジトリが必要な場合は、代わりに
-   プライベートなミラーを push し、アップグレードは upstream からマージして行います。**Sync fork** ボタンは
-   実際のフォークにのみ効きますが、Workers Builds 自体はプライベートリポジトリに対応しています。
+1. **ボタンを押し**、Cloudflare にサインインします。
 
-2. Cloudflare アカウントに **D1 データベースと R2 バケットを作成**します。ダッシュボード
-   (**Storage & Databases → D1** と **R2**)か Wrangler を使います。
+   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/spantail/spantail/tree/main/apps/web)
 
-   ```bash
-   wrangler d1 create spantail-db
-   wrangler r2 bucket create spantail-uploads
-   ```
+2. **フォームに入力します。**
 
-   出力から D1 の **`database_id`** を控えます。これが次で渡す唯一のインスタンス固有値です。
+   | 項目 | 入力する内容 |
+   | --- | --- |
+   | Git アカウント | 新しいリポジトリを置く GitHub のアカウントか組織。初回は、ここで GitHub と接続します。 |
+   | プライベート Git リポジトリを作成する | 初期状態はオフです。リポジトリを非公開にするなら、オンにします。 |
+   | プロジェクト名 | Worker とリポジトリの名前です。アドレスの一部になります。 |
+   | D1 データベース | **新規作成**を選び、名前を付けます。場所のヒントはデータベースを置く地域で、あとから変えられません。読み取りレプリケーションはオフのままにします。 |
+   | R2 バケット | **新規作成**を選び、名前を付けます。 |
+   | `BETTER_AUTH_SECRET` | 32 文字以上のランダムな値。`openssl rand -base64 32` で作れます。 |
+   | `APP_ENV` | `development` のままにします。デプロイ コマンドが `production` に設定します。 |
+   | ビルド コマンド、デプロイ コマンド | `pnpm run build` と `pnpm run deploy` のままにします。 |
 
-   :::note
-   R2 はバケット作成前にアカウントで有効化が必要で、有効化には支払い方法の登録が求められます
-   (R2 にも無料枠があります)。
+   ほかの項目は、そのままにします。
+
+   :::caution[データベースとバケットが新規作成になっているか確かめる]
+   Cloudflare アカウントに `spantail-db` というデータベースや `spantail-uploads` というバケットがすでにあると、フォームでは既存のほうが選ばれています。そのまま進めると、新しいデプロイが既存のデータを使ってしまいます。**新規作成**を選び、別の名前を付けてください。
    :::
 
-3. **フォークから Worker を作成**します。ダッシュボードで **Workers & Pages → 作成 →
-   Connect GitHub** を開き、フォークに Cloudflare の GitHub アプリをインストールして選択し、
-   次を設定します。
+3. **デプロイします。** ビルドには数分かかります。データベースが用意され、`https://<プロジェクト名>.<Cloudflare アカウントのサブドメイン>.workers.dev` にデプロイされます。
 
-   - **プロジェクト名:** `spantail` — `apps/web/wrangler.jsonc` の `name` と一致させます。異なると
-     Cloudflare が名前を揃えるための Pull Request をフォークに作成し、Sync fork と衝突します。
-   - **ビルド コマンド:** 値が入っていたら空にします。
-   - **デプロイ コマンド:** 初期値を `pnpm run deploy:ci` に書き換えます。
-   - **詳細設定 → パス:** `apps/web`
-   - **詳細設定 → 変数を追加する:** `D1_DATABASE_ID` = 手順 2 の `database_id`
+4. **すぐに最初の管理者を登録します。** そのアドレスを開き、自分の Spantail アカウントを作成します。登録が済むまでは、アドレスを開いた人なら誰でも管理者として登録できてしまいます。
 
-   `deploy:ci` はビルド・リモートデータベースへのマイグレーション適用・デプロイを 1 コマンドで行います。
-   `D1_DATABASE_ID` はビルド時に注入されるため、インスタンス固有の値をフォークにコミットする必要は
-   ありません。
-
-4. **セッション署名用シークレットを設定**します。`BETTER_AUTH_SECRET`(32 文字以上)を Worker の
-   **シークレット**として追加します。Worker の **設定 → 変数とシークレット**、または Worker 作成後に
-   Wrangler で設定します。
-
-   ```bash
-   wrangler secret put BETTER_AUTH_SECRET --name spantail   # 例: `openssl rand -base64 32` を貼り付け
-   ```
-
-   :::caution
-   このシークレットがないと Worker は**フェイルクローズ**します。認証・セッションに触れる
-   リクエストは、偽造可能な値で署名する代わりにエラーになります。これはビルド変数ではなく Worker
-   シークレットです。
-   :::
-
-5. **デプロイ。** 設定を保存すると初回ビルドが走り、全マイグレーションを適用して Worker を
-   `*.workers.dev` の URL にデプロイします。`BETTER_AUTH_URL` は未設定のままで構いません — Spantail は
-   リクエストからオリジンを導出します(カスタムドメインを固定する場合は
-   [設定](/ja/self-hosting/configuration/)を参照)。
+   ![新しいインスタンスの「最初の管理者を登録」画面。](../../../../assets/getting-started/01-signup.ja.png)
 
 </Steps>
 
-### アップグレード
+続けて[初回セットアップウィザード](/ja/self-hosting/setup-wizard/)が始まります。メール、Google・GitHub でのサインインなど、任意の設定は[設定](/ja/self-hosting/configuration/)にあります。
 
-フォークのページで **Sync fork** をクリックし、upstream の最新リリースを取り込みます。Workers Builds が
-その push を検知し、`deploy:ci`(マイグレーション → デプロイ)を自動実行します。フォークにインスタンス
-固有の ID をコミットしていないため、Sync fork が衝突することはありません。
+## 作成されたリポジトリ
 
-大きなアップグレードの前にはデータベースをバックアップし(`wrangler d1 export spantail-db --remote`)、
-Cloudflare の [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) で特定時点へ
-復元することもできます。
+新しいリポジトリに入っているのはアプリだけです。[`spantail/spantail`](https://github.com/spantail/spantail) の `apps/web` の中身にあたります。フォームで付けた名前とデータベース ID は、`wrangler.jsonc` に書き込まれています。
 
-#### V1 から V2 へのアップグレード
+**本番ブランチに push するたびにデプロイされます。** 新しいマイグレーションがあれば、先にデータベースに適用されます。構成を変えるときは、`wrangler.jsonc` を編集して push します。
 
-`v2.0.0` へのアップグレードでは、V1 の AI エージェントセッション（画面ではエージェント活動）が引き継がれ、登録エージェントとその
-エージェントアクセストークンは廃止されます。作業記録とレポートは失われません。
+## アップグレード
 
-- **先にバックアップ**を取ります(上記)。
-- **非常に大きなインスタンス**(V1 のモデル呼び出しが数十万件以上)では、先にデータベースの
-  コピーでアップグレードを試してください。手順は
-  [アップグレードの手順書](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200)
-  にあります。
-- **アップグレード後は、ユーザーにサインインし直すよう伝えます。** V1 の Claude Code プラグインは
-  その時点で送信できなくなります。各ユーザーが端末ごとに次の 2 つを済ませるまで、活動は記録されません。
-  1. [Claude プラグイン](/ja/guides/tools/claude-plugin/)を更新する。
-  2. CLI をインストールし、`spantail signin` で
-     [サインイン](/ja/guides/capturing-agents/#パソコンでサインインする)する。
-- **V1 のセッションは見え方が少し変わります。** プロジェクト、時刻、トークンはそのままで、各ユーザーの
-  「Claude Code - Unknown」エージェントに入ります。V1 は待ち時間も数えていたため、稼働時間は**不明**に
-  なります。タイトルはありません。
+{/* Keep these steps the same as "Upgrading" in apps/web/README.md of spantail/spantail. */}
 
-## Wrangler による手動デプロイ
-
-自分のマシンからデプロイしたい場合は、リソースを用意して直接デプロイします。ローカルの
-[要件](/ja/self-hosting/)(Node・pnpm・Wrangler)が必要です。
+作成されたリポジトリは `spantail/spantail` と履歴を共有していないため、**Sync fork** や `git merge` は使えません。自分の `wrangler.jsonc` だけを残し、ほかのファイルをリリース版で置き換えます。手元のパソコンに[要件](/ja/self-hosting/#要件)のツールが必要です。
 
 <Steps>
 
-1. **クローンしてインストール。**
+1. **[リリースノート](https://github.com/spantail/spantail/releases)を読み**、手作業が必要な変更がないか確かめます。データベースのバックアップも、テーブル定義とデータの 2 ファイルに分けて取ります。
+
+   ```bash
+   pnpm install
+   pnpm exec wrangler d1 export DB --remote --no-data --output=../spantail-schema.sql
+   pnpm exec wrangler d1 export DB --remote --no-schema --output=../spantail-data.sql
+   ```
+
+2. 未コミットの変更がない状態の自分のリポジトリで、**リリース版を取り込みます**（ここでは `v2.1.0`）。
+
+   ```bash
+   git fetch --depth 1 https://github.com/spantail/spantail.git tag v2.1.0
+   git read-tree --reset -u v2.1.0:apps/web
+   git checkout HEAD -- wrangler.jsonc
+   ```
+
+   `wrangler.jsonc` 以外のファイルに加えた変更は上書きされます。変わった内容は `git diff --cached` で確かめられます。
+
+3. **自分の構成をリリース版と比べ**、バインディングなど、新しく増えたものを書き写します。自分の名前と ID はそのまま残します。
+
+   ```bash
+   git diff HEAD:wrangler.jsonc v2.1.0:apps/web/wrangler.jsonc
+   ```
+
+4. **コミットして push します。** データベースの更新とデプロイが行われます。
+
+   ```bash
+   git add --all
+   git commit -m "Upgrade to v2.1.0"
+   git push
+   ```
+
+</Steps>
+
+### 元に戻す
+
+アップグレード後に記録した内容は失われます。
+
+<Steps>
+
+1. [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) で、**データベースをアップグレード直前の時刻に復元します。** さかのぼれるのは、Workers Free プランで 7 日、Workers Paid プランで 30 日までです。
+
+   ```bash
+   pnpm exec wrangler d1 time-travel restore DB --timestamp=2026-12-17T09:00:00Z
+   ```
+
+2. **アップグレードのコミットを取り消して（revert）push します。**
+
+   ```bash
+   git revert --no-edit <アップグレードのコミット>
+   git push
+   ```
+
+</Steps>
+
+Time Travel でさかのぼれない場合は、バックアップを使います。バックアップを読み込めるのは新しい空のデータベースだけで、テーブルが残っている元のデータベースには読み込めません。手順 1 の代わりにデータベースを作成し、2 つのファイルをこの順に読み込みます。構成ファイルに追加するかを Wrangler に聞かれたら、no と答えます。
+
+```bash
+pnpm exec wrangler d1 create spantail-restored
+pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-schema.sql
+pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-data.sql
+```
+
+手順 2 では、push する前に、`wrangler.jsonc` の `database_name` と `database_id` を新しいデータベースの名前と ID に書き換えてコミットします。
+
+### V1 から V2 へのアップグレード
+
+`v2.0.0` へのアップグレードでは、V1 の AI エージェントセッション（画面ではエージェント活動）が引き継がれ、登録エージェントとそのエージェントアクセストークンは廃止されます。作業記録とレポートは失われません。
+
+- **先にバックアップを取ります。** 手元のリポジトリの `wrangler.jsonc` にはデータベース ID が入っていないことがあるので、リポジトリの外で実行します。
+
+  ```bash
+  npx wrangler d1 export spantail-db --remote --no-data --output=spantail-schema.sql
+  npx wrangler d1 export spantail-db --remote --no-schema --output=spantail-data.sql
+  ```
+- **fork からデプロイしたインスタンス**は、fork もビルドの設定もそのまま使えます。fork のページで **Sync fork** を押すと、データベースの更新とデプロイが行われます。手動でデプロイしたインスタンスは、[アップグレードの手順書](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-an-existing-instance)に従ってください。
+- **非常に大きなインスタンス**（V1 のモデル呼び出しが数十万件以上）では、先にデータベースのコピーでアップグレードを試してください。手順は [Upgrading to `v2.0.0`](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200) にあります。
+- **アップグレード後は、ユーザーにサインインし直すよう伝えます。** V1 の Claude Code プラグインはその時点で送信できなくなります。各ユーザーが端末ごとに次の 2 つを済ませるまで、活動は記録されません。
+  1. [Claude プラグイン](/ja/guides/tools/claude-plugin/)を更新する。
+  2. CLI をインストールし、`spantail signin` で[サインイン](/ja/guides/capturing-agents/#パソコンでサインインする)する。
+- **V1 のセッションは見え方が少し変わります。** プロジェクト、時刻、トークンはそのままで、各ユーザーの「Claude Code - Unknown」エージェントに入ります。V1 は待ち時間も数えていたため、稼働時間は**不明**になります。タイトルはありません。
+
+## Wrangler で手動デプロイする
+
+リポジトリをつながずに、手元のパソコンからデプロイする方法です。[要件](/ja/self-hosting/#要件)のツールが必要です。
+
+<Steps>
+
+1. **クローンしてインストールし、Cloudflare にサインインします。**
 
    ```bash
    git clone https://github.com/spantail/spantail.git
    cd spantail
    pnpm install
+   pnpm -C apps/web exec wrangler login
    ```
 
-2. **リソースを作成**し、生成された D1 の ID を `apps/web/wrangler.jsonc` にコピーします。
+2. **データベースとバケットを作成します。** 構成ファイルに追加するかを Wrangler に聞かれたら、no と答えます。
 
    ```bash
-   wrangler d1 create spantail-db
-   wrangler r2 bucket create spantail-uploads
+   pnpm -C apps/web exec wrangler d1 create spantail-db
+   pnpm -C apps/web exec wrangler r2 bucket create spantail-uploads
    ```
 
-   返ってきた `database_id` を `apps/web/wrangler.jsonc` の `d1_databases` ブロックに設定します
-   (プレースホルダー ID で出荷されています)。
+   `apps/web/wrangler.jsonc` の仮の `database_id` を、出力された ID に置き換えます。
 
-3. **セッション署名用シークレットを設定**します。32 文字以上の値を生成してください。
+3. **セッション用のシークレットを設定します。** `openssl rand -base64 32` などで作った、32 文字以上の値を貼り付けます。Worker を作成するかを聞かれたら、yes と答えます。
 
    ```bash
-   pnpm --filter web exec wrangler secret put BETTER_AUTH_SECRET   # 例: `openssl rand -base64 32` を貼り付け
+   pnpm -C apps/web exec wrangler secret put BETTER_AUTH_SECRET
    ```
 
-   :::caution
-   このシークレットがないと Worker は**フェイルクローズ**します。認証・セッションに触れる
-   リクエストは、偽造可能な値で署名する代わりにエラーになります。
-   :::
-
-4. **マイグレーションを適用してからデプロイ**します。順序が重要です — デプロイの前にマイグレーション。
+4. **デプロイします。** ビルド、データベースの更新、デプロイが続けて行われます。
 
    ```bash
-   pnpm db:migrate:remote
    pnpm run deploy
    ```
 
-   `pnpm deploy`(pnpm の組み込みコマンド)ではなく `pnpm run deploy` を使ってください。
+   `pnpm deploy` は別の pnpm コマンドなので、`pnpm run deploy` を使ってください。
+
+5. [上の手順](#ボタンでデプロイする)と同じく、**すぐに最初の管理者を登録します。**
 
 </Steps>
 
-## デプロイ後
+アップグレードは、[手順書](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-an-existing-instance)に従ってください。
 
-既定ではアプリがリクエストごとにオリジンを導出するため、`*.workers.dev` の URL でもリンクや OAuth
-コールバックは追加設定なしで動作します。正規のオリジンを固定したい場合 — カスタムドメインや、ホストを
-書き換えるプロキシの背後 — は **`BETTER_AUTH_URL`** を設定します。これと、任意の Google・GitHub
-サインイン用とメール用のシークレットは[設定](/ja/self-hosting/configuration/)で扱います。
+## 手元のパソコンで試す
 
-インスタンスの前段のプロキシにパススコープ付きのルールを置く場合 — たとえば `/api` と `/mcp` を
-SSO から除外する Cloudflare Access ポリシー — は、パスマッチャが二重スラッシュ(`//api/…`)を
-許容するか、それを含むプレフィックスでマッチするようにしてください。末尾スラッシュ付きのベース URL を
-設定されたクライアントはそうしたパスを生成することがあり(プラグインの MCP エンドポイント URL は
-クライアント側では正規化できません)、Worker による二重スラッシュの正規化はリクエストが Worker に
-届いて初めて働きます。
+Cloudflare アカウントは要りません。[要件](/ja/self-hosting/#要件)のツールだけで動きます。
 
-![Workers の URL で読み込まれたインスタンスの「最初の管理者を登録」画面。](../../../../assets/getting-started/01-signup.ja.png)
+```bash
+git clone https://github.com/spantail/spantail.git
+cd spantail
+pnpm install
+pnpm db:migrate:local   # ローカルのデータベースを用意する
+pnpm dev                # http://localhost:5173
+```
 
-Worker が稼働したら、最初にサインアップした人がインスタンス管理者になります。
-[初回セットアップウィザード](/ja/self-hosting/setup-wizard/)へ進んでください。
+## Cloudflare Access で保護したカスタムドメイン
 
-### Cloudflare Access で保護したカスタムドメイン
-
-インスタンスを自分のドメインだけで公開し、[Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/)
-で保護する場合、Access を唯一の入口にする必要があります。Wrangler は指定がない限りデプロイのたびに
-`*.workers.dev` の URL を有効に戻し、この URL は — Worker のバージョン URL やプレビュー URL と同様に —
-Access を経由しません。`WORKERS_DEV` ビルド変数でインスタンスごとに無効化すれば、フォークには何も
-コミットせずに済みます。
+インスタンスを自分のドメインだけで公開し、[Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/) で保護する場合は、Access を唯一の入口にする必要があります。`*.workers.dev` のアドレスと、Worker のバージョン URL・プレビュー URL は Access を通らないので、無効にします。
 
 <Steps>
 
-1. **カスタムドメインを追加する。** Worker の **設定 → ドメインとルート** で、アカウント内のゾーンに
-   [カスタムドメイン](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)を
-   追加し、Access アプリケーションで保護します。
+1. **カスタムドメインを追加する。** Worker の **設定 → ドメインとルート** で、Cloudflare アカウント内のゾーンに[カスタムドメイン](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)を追加し、Access アプリケーションで保護します。
 
-2. **`BETTER_AUTH_URL` を設定する。** カスタムドメインのオリジン(例: `https://spantail.example.com`)を
-   設定し、リンクや OAuth コールバックが `*.workers.dev` の URL を指さないようにします。
-   [設定](/ja/self-hosting/configuration/)を参照してください。
+2. **`BETTER_AUTH_URL` を設定する。** カスタムドメインのオリジン（例: `https://spantail.example.com`）を設定し、リンクやサインインで常にこのドメインが使われるようにします。[設定](/ja/self-hosting/configuration/#環境変数シークレット)を参照してください。
 
-3. **`workers.dev` を無効にする。** `WORKERS_DEV=false` を指定してデプロイします。ビルドが
-   `workers_dev` と `preview_urls` を `false` に設定するため、そのデプロイ以降、`*.workers.dev` の URL と
-   バージョン URL・プレビュー URL が無効になります。
+3. **ほかのアドレスを無効にする。** `wrangler.jsonc` の最上位に次の 2 行を加え、push します（手動デプロイの場合は `pnpm run deploy` を実行します）。以降のデプロイやアップグレードのあとも、無効のままです。
 
-   - **Workers Builds:** Worker の **設定 → ビルド → ビルド変数とシークレット** に、`D1_DATABASE_ID` と
-     並べてビルド変数 `WORKERS_DEV` = `false` を追加し、新しいビルドを実行します(直近のビルドを
-     再試行するなど)。
-   - **手動デプロイ:** `WORKERS_DEV=false pnpm run deploy` を実行します。両キーはローカルの
-     `apps/web/wrangler.jsonc` に(D1 ID と同様に)書き込まれるため、以降そのコピーからのデプロイも
-     無効のままです。
+   ```json
+   "workers_dev": false,
+   "preview_urls": false,
+   ```
 
-4. **確認する。** `*.workers.dev` の URL が `404` を返し、カスタムドメインでは Access のログイン画面が
-   表示されることを確かめます。
+4. **確認する。** `*.workers.dev` のアドレスが `404` を返し、カスタムドメインでは Access の認証画面が表示されることを確かめます。
 
    ```bash
-   curl -sI https://spantail.<your-subdomain>.workers.dev | head -n 1   # HTTP/2 404
+   curl -sI https://<プロジェクト名>.<Cloudflare アカウントのサブドメイン>.workers.dev | head -n 1   # HTTP/2 404
    ```
 
 </Steps>
 
-元に戻すには、ビルド変数 `WORKERS_DEV` を削除して — 手動デプロイの場合は代わりに
-`apps/web/wrangler.jsonc` から `workers_dev` と `preview_urls` の行を削除して — 再デプロイします。
-`*.workers.dev` の URL が再び有効になります。バージョン URL とプレビュー URL は、
-**設定 → ドメインとルート** で有効に戻すまで無効のままです。
+元に戻すには、2 行とも `true` にして、もう一度デプロイします。
 
-#### リモート MCP クライアントが Access を通らずに使うパス
+プロキシや Access のポリシーで `/api` や `/mcp` などのパスごとにルールを設ける場合は、スラッシュが重なったパス（`//api/…`）にも一致するようにしてください。サーバーのアドレスの末尾にスラッシュを付けて設定したクライアントが、そうしたパスを送ることがあります。
 
-リモート MCP クライアント — Claude のコネクタや Claude Code の HTTP MCP サーバー — はブラウザの外から
-インスタンスを呼ぶため、Access のログインを通れません。クライアントのサインイン自体はブラウザで、
-Access の内側で行いますが、次のパスは Access をバイパスさせる必要があります(これらのパスに限定した
-**Bypass** アクションの Access ポリシー、または別の Access アプリケーション)。
+### Access で公開するパス
 
-| パス | クライアントが使う用途 |
-| --- | --- |
-| `/mcp` | MCP エンドポイント本体。有効な資格情報のないクライアントには MCP の認可チャレンジを返します。 |
-| `/.well-known/oauth-protected-resource*` | エンドポイントの保護リソースメタデータ。クライアントはここで認可サーバーを見つけます。 |
-| `/.well-known/oauth-authorization-server*` | 認可サーバーのメタデータ。 |
-| `/api/auth/oauth2/token` | トークンエンドポイント。クライアントは認可コードなどをトークンに交換し、更新します。 |
+次の呼び出し元は、ブラウザの外からインスタンスを呼ぶため Access の認証を通れず、パスを公開するまで動きません。使う呼び出し元のパスだけを、Access アプリケーションの[公開パス](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/#make-specific-paths-public)に追加します。
 
-サインイン画面や同意画面、`/api/auth/oauth2/authorize` を含むそれ以外は Access の内側のままです。
-Spantail はすべての資格情報を自分で確かめるので、バイパスしたパスも資格情報なしでは何も受け付けません。
-認可サーバーの発行者(issuer)はインスタンスのベース URL — 上の手順 2 で設定した `BETTER_AUTH_URL` —
-なので、クライアントはカスタムドメインへ案内されます。
+| 呼び出し元 | パス | 用途 |
+| --- | --- | --- |
+| CLI（ローカル MCP サーバーの `spantail mcp` を含む） | `/api/v2/*` | 端末でのサインインと、すべてのコマンド |
+| サインイン済みの端末から送られるエージェント活動 | `/api/otlp/*`<br />`/api/v2/ingest/agent-sessions`（`/api/v2/*` に含まれます） | エージェントセッションの記録 |
+| GitHub | `/api/github/webhook` | GitHub App の Webhook |
+| リモート MCP クライアント（Claude のコネクタ、Claude Code の HTTP MCP サーバーなど） | `/mcp`<br />`/.well-known/oauth-protected-resource*`<br />`/.well-known/oauth-authorization-server*`<br />`/api/auth/oauth2/token` | MCP エンドポイント、サインイン方法の確認、トークンの取得 |
+| [OAuth アプリ](/ja/admin/oauth-apps/) | `/api/v2/*`<br />`/api/auth/oauth2/token`<br />`/api/auth/device/code`（スクリプトアプリのみ） | REST API、トークンの取得、コードの取得 |
 
-管理者が登録した [OAuth アプリ](/ja/admin/oauth-apps/)も、ブラウザの外からインスタンスを呼びます。
-`/api/auth/oauth2/token` に加えて、`/api/v2/*`(アプリが呼ぶ REST API)と、スクリプトアプリでは
-`/api/auth/device/code`(コードを求める場所)を Access からバイパスさせる必要があります。利用者による
-アプリの許可は、スクリプトアプリのコードを入力する `/device` ページも含め、ブラウザで Access の内側で行います。
+それ以外は Access の内側に残します。サインイン、端末やアプリの許可、GitHub App の設定は、ブラウザで行うので公開は不要です。
+
+公開したパスでは、Spantail 自身が資格情報か GitHub の署名を確かめます。ただし、CLI のサインインの開始や、有効なサインイン方法の取得など、`/api/v2/*` の一部のリクエストには資格情報が要りません。
+
+## インスタンスを削除する
+
+すべてのデータが完全に消えます。Cloudflare で Worker、D1 データベース、R2 バケット（先に空にします）を削除し、GitHub のリポジトリも削除します。最後に、Cloudflare のプロフィールの **API トークン**で、**&lt;プロジェクト名&gt; build token** という名前のトークンを削除します。
