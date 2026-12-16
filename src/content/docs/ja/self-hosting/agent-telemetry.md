@@ -16,12 +16,12 @@ description: CI やサーバー、自分たちの OpenTelemetry の収集基盤�
 
 CI で動く Claude Code（[`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action) や、ワークフローのステップで実行する `claude -p`）の活動も、**自分の**活動として Spantail に送れます。CI のランナーではサインインできないため、代わりに**環境用トークン**を発行してシークレットに保存し、Claude Code がそのトークンで OpenTelemetry 経由で活動を送ります。
 
-CI では **OpenTelemetry だけ**で記録します。[Claude プラグイン](/ja/guides/tools/claude-plugin/) は CI には設定せず、そのフックを CI で動かすことは想定していません。
+CI では **OpenTelemetry だけ**で記録します。[Claude プラグイン](/ja/guides/tools/claude-plugin/)は CI には設定せず、そのフックを CI で動かすことは想定していません。
 
 ### 1. 環境用トークンを発行する
 
 1. Spantail の**設定 → 端末とアプリ**を開き、**トークンを追加**を選びます。
-2. 置き場所が分かるラベル（たとえば `GitHub Actions: my-repo`）を付け、有効期間を 30 日・ 90 日（既定）・365 日・無期限から選びます。
+2. 置き場所が分かるラベル（たとえば `GitHub Actions: my-repo`）を付け、有効期間を 30 日・90 日（既定）・365 日・無期限から選びます。
 3. トークンをコピーします。表示されるのはこのときだけです。
 
 このトークンは活動を送ることしかできず（何も読み取れません）、送った活動は自分の活動になります。置く場所ごとに 1 つずつ発行すると、ほかに影響を与えずに 1 つだけ失効させられます。

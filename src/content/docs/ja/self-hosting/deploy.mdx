@@ -132,31 +132,20 @@ pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-data
 
 ### V1 から V2 へのアップグレード
 
-`v2.0.0` へのアップグレードでは、V1 の AI エージェントセッション（画面ではエージェント活動）が引き継がれ、登録エージェントとその
-エージェントアクセストークンは廃止されます。作業記録とレポートは失われません。
+`v2.0.0` へのアップグレードでは、V1 の AI エージェントセッション（画面ではエージェント活動）が引き継がれ、登録エージェントとそのエージェントアクセストークンは廃止されます。作業記録とレポートは失われません。
 
-- **先にバックアップを取ります。** 手元のリポジトリの `wrangler.jsonc` にはデータベース ID が入っていない
-  ことがあるので、リポジトリの外で実行します。
+- **先にバックアップを取ります。** 手元のリポジトリの `wrangler.jsonc` にはデータベース ID が入っていないことがあるので、リポジトリの外で実行します。
 
   ```bash
   npx wrangler d1 export spantail-db --remote --no-data --output=spantail-schema.sql
   npx wrangler d1 export spantail-db --remote --no-schema --output=spantail-data.sql
   ```
-- **fork からデプロイしたインスタンス**は、fork もビルドの設定もそのまま使えます。fork のページで
-  **Sync fork** を押すと、データベースの更新とデプロイが行われます。手動でデプロイしたインスタンスは、
-  [アップグレードの手順書](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-an-existing-instance)に従ってください。
-- **非常に大きなインスタンス**(V1 のモデル呼び出しが数十万件以上)では、先にデータベースの
-  コピーでアップグレードを試してください。手順は
-  [Upgrading to `v2.0.0`](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200)
-  にあります。
-- **アップグレード後は、ユーザーにサインインし直すよう伝えます。** V1 の Claude Code プラグインは
-  その時点で送信できなくなります。各ユーザーが端末ごとに次の 2 つを済ませるまで、活動は記録されません。
+- **fork からデプロイしたインスタンス**は、fork もビルドの設定もそのまま使えます。fork のページで **Sync fork** を押すと、データベースの更新とデプロイが行われます。手動でデプロイしたインスタンスは、[アップグレードの手順書](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-an-existing-instance)に従ってください。
+- **非常に大きなインスタンス**(V1 のモデル呼び出しが数十万件以上)では、先にデータベースのコピーでアップグレードを試してください。手順は [Upgrading to `v2.0.0`](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200) にあります。
+- **アップグレード後は、ユーザーにサインインし直すよう伝えます。** V1 の Claude Code プラグインはその時点で送信できなくなります。各ユーザーが端末ごとに次の 2 つを済ませるまで、活動は記録されません。
   1. [Claude プラグイン](/ja/guides/tools/claude-plugin/)を更新する。
-  2. CLI をインストールし、`spantail signin` で
-     [サインイン](/ja/guides/capturing-agents/#パソコンでサインインする)する。
-- **V1 のセッションは見え方が少し変わります。** プロジェクト、時刻、トークンはそのままで、各ユーザーの
-  「Claude Code - Unknown」エージェントに入ります。V1 は待ち時間も数えていたため、稼働時間は**不明**に
-  なります。タイトルはありません。
+  2. CLI をインストールし、`spantail signin` で[サインイン](/ja/guides/capturing-agents/#パソコンでサインインする)する。
+- **V1 のセッションは見え方が少し変わります。** プロジェクト、時刻、トークンはそのままで、各ユーザーの「Claude Code - Unknown」エージェントに入ります。V1 は待ち時間も数えていたため、稼働時間は**不明**になります。タイトルはありません。
 
 ## Wrangler で手動デプロイする
 
@@ -220,9 +209,7 @@ pnpm dev                # http://localhost:5173
 
 <Steps>
 
-1. **カスタムドメインを追加する。** Worker の **設定 → ドメインとルート** で、Cloudflare アカウント内のゾーンに
-   [カスタムドメイン](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)を
-   追加し、Access アプリケーションで保護します。
+1. **カスタムドメインを追加する。** Worker の **設定 → ドメインとルート** で、Cloudflare アカウント内のゾーンに[カスタムドメイン](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)を追加し、Access アプリケーションで保護します。
 
 2. **`BETTER_AUTH_URL` を設定する。** カスタムドメインのオリジン（例: `https://spantail.example.com`）を設定し、リンクやサインインで常にこのドメインが使われるようにします。[設定](/ja/self-hosting/configuration/#環境変数シークレット)を参照してください。
 

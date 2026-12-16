@@ -3,8 +3,7 @@ title: 設定
 description: 環境変数・シークレット・バインディング。
 ---
 
-このページは Spantail インスタンスで設定するすべての項目のリファレンスです。デプロイの手順
-そのものは [Cloudflare へデプロイ](/ja/self-hosting/deploy/)を参照してください。
+このページは Spantail インスタンスで設定するすべての項目のリファレンスです。デプロイの手順そのものは [Cloudflare へデプロイ](/ja/self-hosting/deploy/)を参照してください。
 
 ## 設定する場所
 
@@ -32,42 +31,24 @@ pnpm exec wrangler secret put <NAME>
 | `AGENT_INGEST_ENABLED` | 任意 | `false` にすると、デプロイ全体でエージェント活動の取り込みを止めます。端末でのサインインとエージェント活動の送信は拒否され(`403`)、何も保存されません。公開デモのように誰でもサインアップできるインスタンス向けです。未設定、またはそれ以外の値なら取り込みます。 |
 | `APP_ENV` | — | そのままにします。`wrangler.jsonc` の `development` は手元で動かすための値で、デプロイ コマンドが `production` に設定します。 |
 
-プロバイダの資格情報を空のままにすると、そのプロバイダは利用不可のままになります。中途半端に設定
-されたサインイン経路は存在しません。
+プロバイダの資格情報を空のままにすると、そのプロバイダは利用不可のままになります。中途半端に設定されたサインイン経路は存在しません。
 
 ## Google・GitHub でのサインイン
 
-パスワードより、Google か GitHub でのサインインをおすすめします。それぞれ 3 ステップで設定します。プロバイダに OAuth アプリを
-登録し、クライアント ID とクライアントシークレットを Worker に設定し、アプリ内でプロバイダを
-有効化します。どちらか一方だけでも、両方でも構いません。
+パスワードより、Google か GitHub でのサインインをおすすめします。それぞれ 3 ステップで設定します。プロバイダに OAuth アプリを登録し、クライアント ID とクライアントシークレットを Worker に設定し、アプリ内でプロバイダを有効化します。どちらか一方だけでも、両方でも構いません。
 
-**1. プロバイダに OAuth アプリを登録する。** コールバック URL にはインスタンスのオリジン —
-`BETTER_AUTH_URL` を設定していればその値、未設定なら配信元のオリジン(`*.workers.dev` の URL
-またはカスタムドメイン) — を使います。
+**1. プロバイダに OAuth アプリを登録する。** コールバック URL にはインスタンスのオリジン — `BETTER_AUTH_URL` を設定していればその値、未設定なら配信元のオリジン(`*.workers.dev` の URL またはカスタムドメイン) — を使います。
 
-- **Google** — Google Cloud コンソールで、種類 **ウェブ アプリケーション** の
-  **OAuth 2.0 クライアント ID** を作成し、**承認済みのリダイレクト URI** に
-  `<your-origin>/api/auth/callback/google` を登録します。公式ガイド:
-  [OAuth 2.0 の設定](https://support.google.com/cloud/answer/6158849?hl=ja)。
-- **GitHub** — **Settings → Developer settings → OAuth Apps** で **New OAuth App** を作成し、
-  **Authorization callback URL** に `<your-origin>/api/auth/callback/github` を登録します。
-  公式ガイド:
-  [OAuth アプリの作成](https://docs.github.com/ja/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)。
+- **Google** — Google Cloud コンソールで、種類 **ウェブ アプリケーション** の **OAuth 2.0 クライアント ID** を作成し、**承認済みのリダイレクト URI** に `<your-origin>/api/auth/callback/google` を登録します。公式ガイド: [OAuth 2.0 の設定](https://support.google.com/cloud/answer/6158849?hl=ja)。
+- **GitHub** — **Settings → Developer settings → OAuth Apps** で **New OAuth App** を作成し、**Authorization callback URL** に `<your-origin>/api/auth/callback/github` を登録します。公式ガイド: [OAuth アプリの作成](https://docs.github.com/ja/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)。
 
 作成すると、どちらのプロバイダも**クライアント ID** と**クライアントシークレット**を発行します。
 
-**2. 資格情報を Worker に設定する。** [上の方法](#設定する場所)で、Google は `GOOGLE_OAUTH_CLIENT_ID` と
-`GOOGLE_OAUTH_CLIENT_SECRET`、GitHub は `GITHUB_OAUTH_CLIENT_ID` と `GITHUB_OAUTH_CLIENT_SECRET` を設定します。
+**2. 資格情報を Worker に設定する。** [上の方法](#設定する場所)で、Google は `GOOGLE_OAUTH_CLIENT_ID` と `GOOGLE_OAUTH_CLIENT_SECRET`、GitHub は `GITHUB_OAUTH_CLIENT_ID` と `GITHUB_OAUTH_CLIENT_SECRET` を設定します。
 
-**3. アプリ内でプロバイダを有効化する。** これはアプリ内の管理者操作です。
-[セットアップウィザード](/ja/self-hosting/setup-wizard/)の途中、または後から管理者ガイドの
-[メールとサインイン](/ja/admin/email-sign-in/#サインインの方法)で行います。プロバイダのトグルは、
-資格情報が設定されて初めて有効化できるようになります。
+**3. アプリ内でプロバイダを有効化する。** これはアプリ内の管理者操作です。[セットアップウィザード](/ja/self-hosting/setup-wizard/)の途中、または後から管理者ガイドの[メールとサインイン](/ja/admin/email-sign-in/#サインインの方法)で行います。プロバイダのトグルは、資格情報が設定されて初めて有効化できるようになります。
 
-Google か GitHub を使い始めたら、管理者は
-[パスワードでのサインインをオフ](/ja/admin/email-sign-in/#パスワードでのサインインをオフにする)に
-することもできます。その後も資格情報は残しておいてください。どちらの資格情報もなくなると、
-インスタンスを復旧できるように、パスワードでのサインインがまた使えるようになります。
+Google か GitHub を使い始めたら、管理者は[パスワードでのサインインをオフ](/ja/admin/email-sign-in/#パスワードでのサインインをオフにする)にすることもできます。その後も資格情報は残しておいてください。どちらの資格情報もなくなると、インスタンスを復旧できるように、パスワードでのサインインがまた使えるようになります。
 
 ## バインディング
 
