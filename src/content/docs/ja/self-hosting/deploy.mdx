@@ -65,11 +65,12 @@ import { Steps } from "@astrojs/starlight/components";
 
 <Steps>
 
-1. **[リリースノート](https://github.com/spantail/spantail/releases)を読み**、手作業が必要な変更がないか確かめます。データベースのバックアップも取ります。
+1. **[リリースノート](https://github.com/spantail/spantail/releases)を読み**、手作業が必要な変更がないか確かめます。データベースのバックアップも、テーブル定義とデータの 2 ファイルに分けて取ります。
 
    ```bash
    pnpm install
-   pnpm exec wrangler d1 export DB --remote --output=../spantail-backup.sql
+   pnpm exec wrangler d1 export DB --remote --no-data --output=../spantail-schema.sql
+   pnpm exec wrangler d1 export DB --remote --no-schema --output=../spantail-data.sql
    ```
 
 2. 未コミットの変更がない状態の自分のリポジトリで、**リリース版を取り込みます**（ここでは `v2.1.0`）。
@@ -100,7 +101,34 @@ import { Steps } from "@astrojs/starlight/components";
 
 ### 元に戻す
 
-先にデータベースを、バックアップか [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) で復元します。次に、アップグレードのコミットを取り消して（revert）push します。アップグレード後に記録した内容は失われます。
+アップグレード後に記録した内容は失われます。
+
+<Steps>
+
+1. [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) で、**データベースをアップグレード直前の時刻に復元します。** さかのぼれるのは、Workers Free プランで 7 日、Workers Paid プランで 30 日までです。
+
+   ```bash
+   pnpm exec wrangler d1 time-travel restore DB --timestamp=2026-12-17T09:00:00Z
+   ```
+
+2. **アップグレードのコミットを取り消して（revert）push します。**
+
+   ```bash
+   git revert --no-edit <アップグレードのコミット>
+   git push
+   ```
+
+</Steps>
+
+Time Travel でさかのぼれない場合は、バックアップを使います。バックアップを読み込めるのは新しい空のデータベースだけで、テーブルが残っている元のデータベースには読み込めません。手順 1 の代わりにデータベースを作成し、2 つのファイルをこの順に読み込みます。構成ファイルに追加するかを Wrangler に聞かれたら、no と答えます。
+
+```bash
+pnpm exec wrangler d1 create spantail-restored
+pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-schema.sql
+pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-data.sql
+```
+
+手順 2 では、push する前に、`wrangler.jsonc` の `database_name` と `database_id` を新しいデータベースの名前と ID に書き換えてコミットします。
 
 ### V1 から V2 へのアップグレード
 
@@ -111,7 +139,8 @@ import { Steps } from "@astrojs/starlight/components";
   ことがあるので、リポジトリの外で実行します。
 
   ```bash
-  npx wrangler d1 export spantail-db --remote --output=spantail-backup.sql
+  npx wrangler d1 export spantail-db --remote --no-data --output=spantail-schema.sql
+  npx wrangler d1 export spantail-db --remote --no-schema --output=spantail-data.sql
   ```
 - **fork からデプロイしたインスタンス**は、fork もビルドの設定もそのまま使えます。fork のページで
   **Sync fork** を押すと、データベースの更新とデプロイが行われます。手動でデプロイしたインスタンスは、
@@ -216,29 +245,21 @@ pnpm dev                # http://localhost:5173
 
 プロキシや Access のポリシーで `/api` や `/mcp` などのパスごとにルールを設ける場合は、スラッシュが重なったパス（`//api/…`）にも一致するようにしてください。サーバーのアドレスの末尾にスラッシュを付けて設定したクライアントが、そうしたパスを送ることがあります。
 
-### リモート MCP クライアントが Access を通らずに使うパス
+### Access で公開するパス
 
-リモート MCP クライアント — Claude のコネクタや Claude Code の HTTP MCP サーバー — はブラウザの外から
-インスタンスを呼ぶため、Access の認証を通れません。クライアントのサインイン自体はブラウザで、
-Access の内側で行いますが、次のパスは Access をバイパスさせる必要があります(これらのパスに限定した
-**Bypass** アクションの Access ポリシー、または別の Access アプリケーション)。
+次の呼び出し元は、ブラウザの外からインスタンスを呼ぶため Access の認証を通れず、パスを公開するまで動きません。使う呼び出し元のパスだけを、Access アプリケーションの[公開パス](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/#make-specific-paths-public)に追加します。
 
-| パス | クライアントが使う用途 |
-| --- | --- |
-| `/mcp` | MCP エンドポイント本体。有効な資格情報のないクライアントには MCP の認可チャレンジを返します。 |
-| `/.well-known/oauth-protected-resource*` | エンドポイントの保護リソースメタデータ。クライアントはここで認可サーバーを見つけます。 |
-| `/.well-known/oauth-authorization-server*` | 認可サーバーのメタデータ。 |
-| `/api/auth/oauth2/token` | トークンエンドポイント。クライアントは認可コードなどをトークンに交換し、更新します。 |
+| 呼び出し元 | パス | 用途 |
+| --- | --- | --- |
+| CLI（ローカル MCP サーバーの `spantail mcp` を含む） | `/api/v2/*` | 端末でのサインインと、すべてのコマンド |
+| サインイン済みの端末から送られるエージェント活動 | `/api/otlp/*`<br />`/api/v2/ingest/agent-sessions`（`/api/v2/*` に含まれます） | エージェントセッションの記録 |
+| GitHub | `/api/github/webhook` | GitHub App の Webhook |
+| リモート MCP クライアント（Claude のコネクタ、Claude Code の HTTP MCP サーバーなど） | `/mcp`<br />`/.well-known/oauth-protected-resource*`<br />`/.well-known/oauth-authorization-server*`<br />`/api/auth/oauth2/token` | MCP エンドポイント、サインイン方法の確認、トークンの取得 |
+| [OAuth アプリ](/ja/admin/oauth-apps/) | `/api/v2/*`<br />`/api/auth/oauth2/token`<br />`/api/auth/device/code`（スクリプトアプリのみ） | REST API、トークンの取得、コードの取得 |
 
-サインイン画面や同意画面、`/api/auth/oauth2/authorize` を含むそれ以外は Access の内側のままです。
-Spantail はすべての資格情報を自分で確かめるので、バイパスしたパスも資格情報なしでは何も受け付けません。
-認可サーバーの発行者(issuer)はインスタンスのベース URL — 上の手順 2 で設定した `BETTER_AUTH_URL` —
-なので、クライアントはカスタムドメインへ案内されます。
+それ以外は Access の内側に残します。サインイン、端末やアプリの許可、GitHub App の設定は、ブラウザで行うので公開は不要です。
 
-管理者が登録した [OAuth アプリ](/ja/admin/oauth-apps/)も、ブラウザの外からインスタンスを呼びます。
-`/api/auth/oauth2/token` に加えて、`/api/v2/*`(アプリが呼ぶ REST API)と、スクリプトアプリでは
-`/api/auth/device/code`(コードを求める場所)を Access からバイパスさせる必要があります。利用者による
-アプリの許可は、スクリプトアプリのコードを入力する `/device` ページも含め、ブラウザで Access の内側で行います。
+公開したパスでは、Spantail 自身が資格情報か GitHub の署名を確かめます。ただし、CLI のサインインの開始や、有効なサインイン方法の取得など、`/api/v2/*` の一部のリクエストには資格情報が要りません。
 
 ## インスタンスを削除する
 

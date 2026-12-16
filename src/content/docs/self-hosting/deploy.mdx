@@ -79,11 +79,12 @@ files with those of the release, and keep your `wrangler.jsonc`. You need the lo
 <Steps>
 
 1. **Read the [release notes](https://github.com/spantail/spantail/releases)** for anything to do by hand, and back up
-   the database:
+   the database, as one file for the tables and one for the data:
 
    ```bash
    pnpm install
-   pnpm exec wrangler d1 export DB --remote --output=../spantail-backup.sql
+   pnpm exec wrangler d1 export DB --remote --no-data --output=../spantail-schema.sql
+   pnpm exec wrangler d1 export DB --remote --no-schema --output=../spantail-data.sql
    ```
 
 2. **Take the release** in a clean checkout of your repository (`v2.1.0` here):
@@ -115,9 +116,39 @@ files with those of the release, and keep your `wrangler.jsonc`. You need the lo
 
 ### Going back
 
-Restore the database first, from the backup or with
-[D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/). Then revert the upgrade commit and push.
 What was recorded after the upgrade is lost.
+
+<Steps>
+
+1. **Restore the database** to a time just before the upgrade, with
+   [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/). It reaches back 7 days on the
+   Workers Free plan and 30 days on the Workers Paid plan.
+
+   ```bash
+   pnpm exec wrangler d1 time-travel restore DB --timestamp=2026-12-17T09:00:00Z
+   ```
+
+2. **Revert the upgrade commit and push.**
+
+   ```bash
+   git revert --no-edit <upgrade commit>
+   git push
+   ```
+
+</Steps>
+
+If the upgrade is too long ago for Time Travel, use the backup. It loads only into a new, empty database, not into the
+one that still has its tables. In place of step 1, create a database and load the two files in this order. If Wrangler
+offers to add the database to your configuration, answer no.
+
+```bash
+pnpm exec wrangler d1 create spantail-restored
+pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-schema.sql
+pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-data.sql
+```
+
+In step 2, before you push, set `database_name` and `database_id` in `wrangler.jsonc` to the new database's name and ID,
+and commit.
 
 ### Upgrading from V1 to V2
 
@@ -128,7 +159,8 @@ their agent access tokens. Work entries and reports are never lost in the upgrad
   database ID:
 
   ```bash
-  npx wrangler d1 export spantail-db --remote --output=spantail-backup.sql
+  npx wrangler d1 export spantail-db --remote --no-data --output=spantail-schema.sql
+  npx wrangler d1 export spantail-db --remote --no-schema --output=spantail-data.sql
   ```
 - **An instance deployed from a fork** keeps its fork and its build settings. Click **Sync fork** on the fork's
   page; the push migrates the database and deploys. For one deployed by hand, follow the
@@ -242,30 +274,26 @@ To bring the addresses back, set both lines to `true` and deploy again.
 If a proxy or an Access policy has rules for single paths, such as `/api` and `/mcp`, let them also match a doubled
 slash (`//api/…`). A client whose server address ends in a slash can send such a path.
 
-### Paths remote MCP clients reach without Access
+### Paths to open in Access
 
-A remote MCP client — a Claude connector, or Claude Code's HTTP MCP server — calls the instance
-from outside your browser, so it cannot pass the Access login. Signing it in still happens in your
-browser, behind Access, but these paths must bypass Access (an Access policy with the **Bypass**
-action, or a separate Access application, scoped to them):
+The callers below reach the instance from outside the browser and cannot pass the Access sign-in, so they do not work
+until their paths are open. Add each path of the callers you use as a
+[public path](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/#make-specific-paths-public)
+of the Access application:
 
-| Path | What the client uses it for |
-| --- | --- |
-| `/mcp` | The MCP endpoint itself. It answers a client without a valid credential with the MCP authorization challenge. |
-| `/.well-known/oauth-protected-resource*` | The endpoint's protected-resource metadata, where the client finds the authorization server. |
-| `/.well-known/oauth-authorization-server*` | The authorization server's metadata. |
-| `/api/auth/oauth2/token` | The token endpoint, where the client exchanges the authorization for its token and refreshes it. |
+| Caller | Paths | Used for |
+| --- | --- | --- |
+| The CLI, including its local MCP server (`spantail mcp`) | `/api/v2/*` | Signing in on a device, and every command |
+| Agent activity sent from signed-in devices | `/api/otlp/*`<br />`/api/v2/ingest/agent-sessions` (within `/api/v2/*`) | Recording agent sessions |
+| GitHub | `/api/github/webhook` | The GitHub App's webhook |
+| Remote MCP clients, such as a Claude connector or Claude Code's HTTP MCP server | `/mcp`<br />`/.well-known/oauth-protected-resource*`<br />`/.well-known/oauth-authorization-server*`<br />`/api/auth/oauth2/token` | The MCP endpoint, finding out how to sign in, and getting tokens |
+| [OAuth apps](/admin/oauth-apps/) | `/api/v2/*`<br />`/api/auth/oauth2/token`<br />`/api/auth/device/code` (script apps only) | The REST API, getting tokens, and asking for a code |
 
-Everything else, including the sign-in and consent pages and `/api/auth/oauth2/authorize`, stays
-behind Access. Spantail checks every credential itself, so a bypassed path accepts nothing without
-one. The authorization server's issuer is the instance's base URL — `BETTER_AUTH_URL`, set in step 2
-above — so clients are sent to the custom domain.
+Keep everything else behind Access, including the pages where people sign in and approve a device or an app, and the
+GitHub App's setup: those run in the browser.
 
-[OAuth apps](/admin/oauth-apps/) an admin registers call the instance from outside a browser too.
-Besides `/api/auth/oauth2/token`, they need `/api/v2/*` (the REST API they call) and, for script
-apps, `/api/auth/device/code` (where they ask for a code) to bypass Access. People still allow
-them in the browser, behind Access, including on the `/device` page where they enter a script
-app's code.
+Spantail itself checks the credential, or GitHub's signature, on the open paths. A few requests under `/api/v2/*` need
+none, such as starting a CLI sign-in or reading which sign-in methods are on.
 
 ## Remove an instance
 
