@@ -40,15 +40,15 @@ database and the storage it needs, and deploys it. From then on, every push to t
    Leave everything else as it is.
 
    :::caution[Check that the database and the bucket are new]
-   If your account already has a database named `spantail-db` or a bucket named `spantail-uploads`, the form
+   If your Cloudflare account already has a database named `spantail-db` or a bucket named `spantail-uploads`, the form
    selects the existing one, and the new deployment would use the data in it. Choose **Create new** and enter
    another name.
    :::
 
 3. **Deploy.** The build takes a few minutes: it sets up the database, then deploys to
-   `https://<project name>.<account subdomain>.workers.dev`.
+   `https://<project name>.<Cloudflare account subdomain>.workers.dev`.
 
-4. **Register the first administrator right away.** Open that address and create your account. Until you do,
+4. **Register the first administrator right away.** Open that address and create your Spantail account. Until you do,
    anyone who opens the address can register as the administrator.
 
    ![The "Create the first admin" page of a new
@@ -246,7 +246,7 @@ them off.
 
 1. **Add the custom domain.** In the Worker's **Settings → Domains & Routes**, add a
    [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
-   on a zone in your account, and protect it with an Access application.
+   on a zone in your Cloudflare account, and protect it with an Access application.
 
 2. **Set `BETTER_AUTH_URL`** to the custom domain's origin (for example
    `https://spantail.example.com`), so that links and sign-in always use it. See
@@ -264,7 +264,7 @@ them off.
    sign-in:
 
    ```bash
-   curl -sI https://<project name>.<account subdomain>.workers.dev | head -n 1   # HTTP/2 404
+   curl -sI https://<project name>.<Cloudflare account subdomain>.workers.dev | head -n 1   # HTTP/2 404
    ```
 
 </Steps>
