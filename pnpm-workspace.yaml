@@ -1,0 +1,15 @@
+# pnpm blocks dependency build scripts by default; allow only what we need.
+allowBuilds:
+  workerd: true
+  esbuild: true
+  "@biomejs/biome": true
+  sharp: true
+
+# Pin vulnerable transitive build dependencies to their patched versions.
+overrides:
+  undici: ^7.28.0
+  ws: ^8.23.0
+  yaml: ^2.9.0
+  esbuild: ^0.28.1
+  # Exact pin upstream that its own patch releases don't lift yet.
+  "miniflare>sharp": ^0.35.6

@@ -1,0 +1,35 @@
+# One combined dependency-update PR per week, as in spantail/spantail. Actions stay pinned to
+# full-length commit SHAs; Dependabot bumps the SHA and the trailing version comment together.
+#
+# The 3-day cooldown skips versions published less than 72h before a check, giving the
+# ecosystem time to catch compromised releases. Security updates are exempt from both the
+# schedule and the cooldown.
+version: 2
+
+multi-ecosystem-groups:
+  weekly-updates:
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    multi-ecosystem-group: weekly-updates
+    patterns: ["*"]
+    cooldown:
+      default-days: 3
+
+  - package-ecosystem: npm
+    directory: /
+    multi-ecosystem-group: weekly-updates
+    patterns: ["*"]
+    cooldown:
+      default-days: 3
+    ignore:
+      # typescript 7 crashes twoslash 0.3.9 (pulled in via starlight-theme-nova),
+      # failing `astro check`. Remove once the toolchain supports TS 7.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]

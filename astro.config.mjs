@@ -5,7 +5,7 @@ import starlightSidebarTopics from "starlight-sidebar-topics";
 import starlightThemeNova from "starlight-theme-nova";
 
 // Cloudflare Web Analytics is opt-in via CF_BEACON_TOKEN at build time (set as a
-// repository secret in the Deploy docs workflow) so the token — a public value in
+// repository secret for the Deploy workflow) so the token — a public value in
 // the served HTML, but still account-linked — never lives in this public repo.
 // Without it (local dev/build, forks) no beacon is emitted.
 const beaconToken = process.env.CF_BEACON_TOKEN;
@@ -14,7 +14,7 @@ const beaconToken = process.env.CF_BEACON_TOKEN;
 // API Reference (the logo/home also lands on User Guide). The Quick start is a
 // group at the top of the User Guide's sidebar, not a top-bar entry.
 export default defineConfig({
-	site: "https://docs.spantail.com",
+	site: "https://v2docs.spantail.com",
 	integrations: [
 		starlight({
 			title: "Spantail docs",
