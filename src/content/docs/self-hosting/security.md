@@ -15,18 +15,17 @@ truth in the repository.
   session code errors out rather than signing forgeable sessions.
 - **Optional integrations stay disabled until fully configured.** OAuth providers and email are
   unavailable unless their credentials are set — there is no half-configured surface.
-- **`wrangler.jsonc` carries only non-secret IDs.** Secrets come from `wrangler secret` or
-  `.dev.vars` (gitignored), never the repository.
+- **The repository holds no secrets.** They are stored on the Worker; `wrangler.jsonc` holds only names and IDs.
 
 ## Captured content may be sensitive
 
-Entry descriptions, notes, and agent event payloads are stored **verbatim** and can surface
-downstream in reports, public share links, and sent messages. Treat them as potentially
-secret-bearing:
+Work entries and their notes are stored as people write them, and can appear in reports, share links, and
+messages. Ask people not to put secrets in them.
 
-- Don't put secrets in those fields, and don't emit secrets into agent logs.
-- The reference Claude Code hook sends only compact **telemetry** (token usage and timing) —
-  never your conversation transcripts or source code.
+From agents, Spantail keeps facts such as the title, repository, branch, times, and token counts. It never keeps
+the conversation or code. A title can still give away something confidential; each person can
+[turn titles off](/guides/capturing-agents/#session-titles). See
+[What is recorded](/guides/capturing-agents/#what-is-recorded).
 
 ## Sharing is a capability URL
 
@@ -40,23 +39,17 @@ existing shares when membership changes** if the historical content is sensitive
 If you put the instance on a custom domain behind Cloudflare Access, Access is only a boundary
 when it is the sole way in. By default every deploy keeps the Worker reachable at its
 `*.workers.dev` URL (and its Version and Preview URLs), which bypass Access — the app still
-requires sign-in, but SSO, device posture, and IP rules do not apply there. Deploy with the
-`WORKERS_DEV=false` build variable to turn those URLs off and keep them off across Sync fork
-upgrades; see [Custom domain behind Cloudflare Access](/self-hosting/deploy/#custom-domain-behind-cloudflare-access)
-for the steps.
+requires sign-in, but SSO, device posture, and IP rules do not apply there. Turn those URLs off in
+`wrangler.jsonc`; they then stay off across upgrades. The steps are in
+[Custom domain behind Cloudflare Access](/self-hosting/deploy/#custom-domain-behind-cloudflare-access).
 
-## Harden the repository (if you fork)
+## Protect your repository
 
-On a public or forkable repository, enable — both free on public repos:
+Anyone who can push to the production branch can deploy to your instance, so give write access only to people you
+trust with it. The repository can be private.
 
-- **GitHub secret scanning** (detects credentials already in the repo and its history), and
-- **push protection** (blocks a recognized secret from being pushed in the first place).
-
-Register a custom pattern for Spantail's own token formats so a leaked instance token is caught:
-
-```
-spantail_(uit|dat|oat|ort|ocs)_[A-Za-z0-9_-]{32,}
-```
+If it is public, turn on GitHub's **secret scanning** and **push protection**. Both are free on public repositories:
+they find credentials in the repository and stop new ones from being pushed.
 
 ## Learn more
 

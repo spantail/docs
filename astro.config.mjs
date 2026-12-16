@@ -183,8 +183,8 @@ export default defineConfig({
 						items: [
 							{ slug: "self-hosting" },
 							{ slug: "self-hosting/deploy" },
-							{ slug: "self-hosting/configuration" },
 							{ slug: "self-hosting/setup-wizard" },
+							{ slug: "self-hosting/configuration" },
 							{ slug: "self-hosting/migration" },
 							{ slug: "self-hosting/security" },
 							{ slug: "self-hosting/agent-telemetry" },

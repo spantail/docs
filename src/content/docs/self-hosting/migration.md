@@ -1,96 +1,73 @@
 ---
 title: Migration from other products
-description: Move your history from another tool into Spantail with an AI coding agent driving the MCP and CLI tools.
+description: Move your work history from another tool into Spantail with an AI coding agent and the CLI.
 ---
 
 Spantail ships **no product-specific migration tool or runbook** — there is no "import from
-tool X" wizard for any particular source system. Instead you migrate with Spantail's own
-tools, the [MCP server](/guides/tools/mcp/) and the [CLI](/guides/tools/cli/), driven by an AI
-coding agent such as [Claude Code](/guides/tools/claude-plugin/). The agent adapts to whatever
-shape your export happens to be, so no fixed format is required on either side.
+tool X" wizard for any particular source system. Instead you prepare the workspaces, projects, and
+people in the app, and an AI coding agent such as [Claude Code](/guides/tools/claude-plugin/) converts
+your history and imports it with the [CLI](/guides/tools/cli/). The agent adapts to whatever
+shape your export happens to be.
 
-Only **work entries** move in bulk this way; **agent activity** is never imported — it starts
-flowing the moment you sign in on a device.
+Only **work entries** move in bulk this way; [agent activity](#agent-activity) does not.
 
 ## Export from your current tool
 
 Get your data out of the source system first. Anything it can produce works: a database dump,
 CSV exports, or a JSON/JSONL API dump. One file per table (or per entity) is easiest to reason
-about, since each maps to one step below.
+about.
 
-## Import table by table, in dependency order
+## Prepare the destination
 
-Spantail's entities nest — a workspace contains projects, and a work entry lives under a
-workspace and references its project by **slug** and its author by **email**. Import **parents
-before children**: a child resolves its parent by slug or its author by email, and Spantail
-never creates a missing parent for you (an unknown project slug fails the run and prints the
-slugs that do exist). Point Claude Code at your exported files and work through the tables in
-this order — an example prompt for each step:
+A work entry names its project by **slug** and its author by **email**, and Spantail never creates a missing one. So
+create everything an entry refers to first, as an instance admin, in this order:
 
-1. **Workspaces** — create the destination workspaces first.
+1. **Workspaces** — [create each one](/admin/users/#create-a-workspace-for-a-team) in the app.
+2. **Projects** — [create them](/admin/projects/#create-a-project) in their workspaces. Choose slugs that match, or map
+   cleanly onto, the identifiers in your source system.
+3. **People** — give everyone an account, then add them to their workspaces; see
+   [below](#people-provision-accounts-up-front).
 
-   > Read `departments.csv` and create one Spantail workspace per row through the API. Print
-   > each workspace's name, id, and slug.
-
-2. **Projects** — then the projects inside each workspace. Set slugs that match (or map cleanly
-   onto) your source system's identifiers, since the entry import resolves projects by slug.
-
-   > For every row in `projects.csv`, create a project in the workspace named in its
-   > `department` column. Use the `key` column as the project slug.
-
-3. **People** — provision every person's account before importing their entries (see
-   [below](#people-provision-accounts-up-front)).
-
-   > From `users.csv`, list the accounts to create (name, email). For email/password sign-in,
-   > generate a temporary password per person so they can sign in before the import.
-
-4. **Work entries** — import last, as an instance admin so the whole team's history lands in one
-   pass.
-
-   > Convert `time-logs.csv` to the JSONL bulk-import format: map each row to its project slug
-   > and its author's email, set `externalId` to the source row's id, then import it — `--dry-run`
-   > first.
-
-5. **Agent activity** — not migrated. Point your agents at the instance with the
-   [agent capture guide](/guides/capturing-agents/) and sessions start flowing from that point on.
+The CLI and MCP can't create these. If there are too many to create by hand, have the agent write a script against the
+[REST API](/api/), which signs in through an [OAuth app](/admin/oauth-apps/) with the **Administer** permission.
 
 ## People: provision accounts up front
 
-You do **not** need each person to sign in and import their own history. Prepare the destination
-accounts first, then import everyone's entries together. Because the accounts already exist when
-the entries land:
+Nobody needs to sign in before the import, and nobody imports their own history. Only the accounts have to exist:
 
-- Signing in with **Google or GitHub** (recommended) matches the account by email at first sign-in — the person
-  signs straight in, with no separate sign-up.
-- An **email/password** sign-in has nothing to match against, so have the admin set a **temporary
-  password** for each account up front and hand it out.
+1. Keep [email](/admin/email-sign-in/#email) **off** until the import is done. With email on you can only invite people,
+   and an account exists only once its owner accepts.
+2. [Add each person](/admin/users/#add-a-user) with the email your source system has for them. Spantail generates a
+   password and shows it once; copy it and hand it over in a safe way. You can't choose the password yourself.
+3. [Add them to the workspace](/admin/members/#add-a-member) their entries go to. An author who is not a member stops
+   the import.
 
-With the accounts in place, an **instance admin** runs the entry import once for the whole team.
-Each line carries its author's email in a `user` field (lines without one fall back to `--user`),
-so every entry is attributed to the right person rather than to the admin who ran the import.
+People who sign in with **Google or GitHub** (recommended) don't need the password: their first sign-in finds the
+account by its email.
 
-## Let Claude Code do the conversion
+## Import the work entries
 
-Point Claude Code at your exported files and at Spantail's MCP server (or the CLI), and have it
-map each source table onto the matching step above. How it imports depends on the volume:
+[Sign in with the CLI](/guides/capturing-agents/#sign-in-on-a-device) as an instance admin and tick **Administer** on the
+page that opens. Only then can one import write entries for the whole team. Each line carries its author's email in the
+`user` field, so every entry belongs to the right person rather than to you.
 
-- **Small datasets** — let the agent read the export and call the MCP or CLI tools directly,
-  record by record (`log_work`, or `log_work_batch` for up to 100 at a time). No scripting
-  needed.
-- **Large datasets** — have the agent write a small conversion script that transforms each dump
-  into the [JSONL bulk-import format](/guides/tools/cli/#bulk-import-jsonl), then run
-  `spantail entries import`. Entries post in atomic batches, so thousands of rows land reliably
-  and a failed batch can be re-run.
+Then let Claude Code do the conversion. Point it at your exported files and have it write one
+[JSONL file](/guides/tools/cli/#bulk-import-jsonl) per workspace, for example:
 
-Whichever path you take, set each entry's `externalId` to its id in the old system. That makes
-the import **idempotent** — re-running the same data updates those entries instead of
-duplicating them — so you can rehearse against a subset, fix the mapping, and run the full set
-without fear. Rehearse a JSONL import with `--dry-run`, which validates every line and resolves
-every project slug (and author email) before writing anything:
+> Convert `time-logs.csv` to the JSONL format of `spantail entries import`: map each row to its project slug and its
+> author's email, and set `externalId` to the source row's id. Then import it into the workspace `acme`, with
+> `--dry-run` first.
+
+`--dry-run` checks every line, project, and author without writing anything:
 
 ```bash
 spantail entries import work-entries.jsonl --workspace acme --dry-run
 ```
 
-See [Bulk import (JSONL)](/guides/tools/cli/#bulk-import-jsonl) for the field reference the agent
-should target.
+Set each entry's `externalId` to its id in the old system. Importing the same data again then updates those entries
+instead of duplicating them, so you can try a part first, fix the mapping, and run the full set.
+
+## Agent activity
+
+Agent activity is not migrated. It is recorded from the moment each person
+[signs in on their computer](/guides/capturing-agents/).

@@ -6,29 +6,34 @@ description: Environment variables, secrets, and bindings.
 This page is the reference for everything you configure on a Spantail instance. For the
 step-by-step deploy flow, see [Deploy to Cloudflare](/self-hosting/deploy/).
 
-## Secrets vs. variables
+## Where settings live
 
-- **Secrets** are set with `wrangler secret put <NAME>` in production, or in
-  `apps/web/.dev.vars` (gitignored) for local development. Never commit them.
-- **Non-secret IDs and flags** live in `apps/web/wrangler.jsonc`.
+- **Secrets and optional settings** are on the Worker. In the Cloudflare dashboard, open the Worker's
+  **Settings → Variables and Secrets** and add each one with the type **Secret**. Use that type for every name in the
+  table below, also for values that are not secret: the next deployment removes plain variables added there.
+- **Names, IDs, and bindings** are in `wrangler.jsonc`: at the top of the repository the button created, or in
+  `apps/web` in a clone of `spantail/spantail`. Edit it and deploy. Never put a secret in it.
 
-This split is a security invariant: `wrangler.jsonc` may contain only non-secret IDs. See
-[Security](/self-hosting/security/).
+You can also set a secret from a terminal, in the directory that holds `wrangler.jsonc`:
+
+```bash
+pnpm exec wrangler secret put <NAME>
+```
+
+On your own machine, the same names go in `.dev.vars` in that directory, which is not committed.
 
 ## Environment variables & secrets
-
-Start from `apps/web/.dev.vars.example` for local development.
 
 | Name | Required | Purpose |
 | --- | --- | --- |
 | `BETTER_AUTH_SECRET` | **Yes** | Signs session tokens. Must be **≥ 32 characters** — a missing or too-short value makes the Worker fail closed. Generate with `openssl rand -base64 32`. |
-| `BETTER_AUTH_URL` | Optional | The canonical origin for email links, OAuth callbacks, and the OAuth authorization server that remote MCP clients sign in through (its issuer and the `/mcp` resource its tokens are bound to). Leave it unset to derive the origin from each request (enough for `*.workers.dev` and local dev); set it to pin a canonical origin behind a custom domain or a proxy that rewrites the host. |
+| `BETTER_AUTH_URL` | Optional | The address people open, such as `https://spantail.example.com`. It is used in email links, sign-in with Google or GitHub, and connections from apps. You don't need it when people use the one address the Worker is served from, because Spantail takes the address from each request. Set it when the instance answers at more than one address, such as a custom domain next to `*.workers.dev`, or when a proxy in front of it changes the host name. |
 | `GOOGLE_OAUTH_CLIENT_ID` | Optional | Makes sign-in with Google available. An admin still turns it on in the app. |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | Optional | Paired with the Google client ID. |
 | `GITHUB_OAUTH_CLIENT_ID` | Optional | Makes sign-in with GitHub available. |
 | `GITHUB_OAUTH_CLIENT_SECRET` | Optional | Paired with the GitHub client ID. |
-| `AGENT_INGEST_ENABLED` | Optional | Set to `false` to turn agent capture off for the whole deployment: signing in on a device and sending agent activity are refused (`403`), and nothing is stored. Meant for an instance where anyone can sign up, such as a public demo. Unset, or any other value, keeps capture on. Set it like the secrets above (`wrangler secret put AGENT_INGEST_ENABLED`), so it survives redeploys. |
-| `APP_ENV` | — | `development` / `production`, set in `wrangler.jsonc`. In any non-production value the mailer routes to an in-memory dev outbox instead of the real email service. |
+| `AGENT_INGEST_ENABLED` | Optional | Set to `false` to turn agent capture off for the whole deployment: signing in on a device and sending agent activity are refused (`403`), and nothing is stored. Meant for an instance where anyone can sign up, such as a public demo. Unset, or any other value, keeps capture on. |
+| `APP_ENV` | — | Leave it as it is. `wrangler.jsonc` says `development`, for your own machine, and the deploy command sets it to `production`. |
 
 Leaving a provider's credentials blank keeps it unavailable — there is no half-configured
 sign-in.
@@ -54,17 +59,8 @@ either provider or both.
 
 Both providers give you a **client ID** and a **client secret** on creation.
 
-**2. Set the credentials on the Worker.** Store them as Worker secrets (each `put` prompts for
-the value):
-
-```bash
-wrangler secret put GOOGLE_OAUTH_CLIENT_ID --name spantail
-wrangler secret put GOOGLE_OAUTH_CLIENT_SECRET --name spantail
-wrangler secret put GITHUB_OAUTH_CLIENT_ID --name spantail
-wrangler secret put GITHUB_OAUTH_CLIENT_SECRET --name spantail
-```
-
-For local development, set the same names in `apps/web/.dev.vars` instead.
+**2. Set the credentials on the Worker**, as [above](#where-settings-live): `GOOGLE_OAUTH_CLIENT_ID` and
+`GOOGLE_OAUTH_CLIENT_SECRET` for Google, `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_OAUTH_CLIENT_SECRET` for GitHub.
 
 **3. Enable the provider in the app.** This is an in-app admin action — during the
 [setup wizard](/self-hosting/setup-wizard/) or later from
@@ -78,13 +74,12 @@ instance can be recovered.
 
 ## Bindings
 
-Defined in `apps/web/wrangler.jsonc`. Replace the placeholder IDs with the resources you create
-in your Cloudflare account.
+Defined in `wrangler.jsonc`. The button creates the database and the bucket, and writes their names and ID there.
 
 | Binding | Type | Role |
 | --- | --- | --- |
-| `DB` | D1 database | Primary database. Create with `wrangler d1 create spantail-db`. |
-| `UPLOADS` | R2 bucket | User-uploaded media (avatars, workspace logos). Create with `wrangler r2 bucket create spantail-uploads`. |
+| `DB` | D1 database | Primary database. |
+| `UPLOADS` | R2 bucket | User-uploaded media (avatars, workspace logos). |
 | `USER_HUB` | Durable Object | Per-user realtime fan-out for invalidation signals over WebSockets. The hub hibernates between events, so an open connection accrues Durable Object duration only while a change is relayed. |
 | `EMAIL` | Email Service | Outbound email. Inert until your account onboards a sending domain on a Workers Paid plan. |
 | `INGEST_RATE_LIMITER` | Rate limiter | Per-credential cap (120 requests / 60s) on the untrusted ingest path, so a leaked token cannot flood D1. |

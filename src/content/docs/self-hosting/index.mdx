@@ -28,9 +28,9 @@ See the bindings and secrets in detail on the [Configuration](/self-hosting/conf
 ## Requirements
 
 - A **GitHub account** and a **Cloudflare account**
-- **Node.js 24+**, **pnpm 11+**, and **Wrangler v4** — only for a local trial, the manual deploy, or
-  database backups; the recommended fork + Workers Builds deploy runs entirely in Cloudflare's build
-  environment
+- **R2 enabled** on the Cloudflare account. It has a free tier, but Cloudflare asks for a payment method
+- To upgrade, to deploy by hand, or to try Spantail on your own machine: **Node.js 24+**, **pnpm 11+**, and
+  Git. Deploying with the button needs none of them
 
 The **Workers Free plan is enough** to run the core, live updates included: each user's realtime
 hub is a Durable Object that hibernates between changes, and a browser tab stays connected only
@@ -48,14 +48,13 @@ page.](../../../assets/getting-started/01-signup.png)
 
 <Steps>
 
-1. **[Deploy to Cloudflare](/self-hosting/deploy/)** — provision D1 and R2, set the
-   session secret, run migrations, and deploy the Worker.
+1. **[Deploy to Cloudflare](/self-hosting/deploy/)** — press the button, fill in the form, and deploy.
 
-2. **[Configuration](/self-hosting/configuration/)** — the full reference for environment
-   variables, secrets, and bindings.
+2. **[Initial setup wizard](/self-hosting/setup-wizard/)** — right after that, register as the first
+   administrator, then create your workspace and add your team.
 
-3. **[Initial setup wizard](/self-hosting/setup-wizard/)** — sign up as the first
-   administrator and walk through the in-app wizard to create your workspace and invite your team.
+3. **[Configuration](/self-hosting/configuration/)** — turn on sign-in with Google or GitHub, and look up
+   every setting.
 
 4. **[Security](/self-hosting/security/)** — the secure-by-default behavior to rely on and the
    hardening steps to take.
@@ -63,6 +62,6 @@ page.](../../../assets/getting-started/01-signup.png)
 </Steps>
 
 <CardGrid>
-	<LinkCard title="Deploy to Cloudflare" href="/self-hosting/deploy/" description="Provision resources and deploy the Worker." />
-	<LinkCard title="Initial setup wizard" href="/self-hosting/setup-wizard/" description="Bootstrap the first admin and your first workspace." />
+	<LinkCard title="Deploy to Cloudflare" href="/self-hosting/deploy/" description="Deploy with the button, and upgrade later." />
+	<LinkCard title="Initial setup wizard" href="/self-hosting/setup-wizard/" description="Register the first administrator and create your first workspace." />
 </CardGrid>

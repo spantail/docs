@@ -28,8 +28,9 @@ Cloudflare アカウント上で動作します。本ガイドでは、空のア
 ## 要件
 
 - **GitHub アカウント**と **Cloudflare アカウント**
-- **Node.js 24+**、**pnpm 11+**、**Wrangler v4** — ローカルでの試用・手動デプロイ・データベースバックアップに
-  のみ必要です。推奨のフォーク + Workers Builds デプロイは Cloudflare のビルド環境内で完結します
+- Cloudflare アカウントで **R2 を有効にしておくこと**。無料枠がありますが、支払い方法の登録が必要です
+- アップグレード、手動デプロイ、手元のパソコンでの試用には、**Node.js 24+**、**pnpm 11+**、Git。ボタンでの
+  デプロイには要りません
 
 コア機能の実行には、ライブ更新も含めて **Workers Free プランで十分**です。ユーザーごとの
 リアルタイムハブは Durable Object で変更がない間は休止し、ブラウザタブが接続するのは表示中かつ
@@ -46,14 +47,13 @@ Cloudflare アカウント上で動作します。本ガイドでは、空のア
 
 <Steps>
 
-1. **[Cloudflare へデプロイ](/ja/self-hosting/deploy/)** — D1・R2 を用意し、セッション
-   シークレットを設定し、マイグレーションを実行して Worker をデプロイします。
+1. **[Cloudflare へデプロイ](/ja/self-hosting/deploy/)** — ボタンを押し、フォームに入力してデプロイします。
 
-2. **[設定](/ja/self-hosting/configuration/)** — 環境変数・シークレット・バインディングの
-   完全なリファレンス。
+2. **[初回セットアップウィザード](/ja/self-hosting/setup-wizard/)** — 続けてすぐに最初の管理者を登録し、
+   ワークスペースの作成とメンバーの追加を行います。
 
-3. **[初回セットアップウィザード](/ja/self-hosting/setup-wizard/)** — 最初の管理者として
-   サインアップし、アプリ内ウィザードでワークスペース作成とメンバー招待を行います。
+3. **[設定](/ja/self-hosting/configuration/)** — Google・GitHub でのサインインを使えるようにします。
+   すべての設定項目もここで調べられます。
 
 4. **[セキュリティ](/ja/self-hosting/security/)** — 既定で安全な挙動と、実施すべき
    ハードニング。
@@ -61,6 +61,6 @@ Cloudflare アカウント上で動作します。本ガイドでは、空のア
 </Steps>
 
 <CardGrid>
-	<LinkCard title="Cloudflare へデプロイ" href="/ja/self-hosting/deploy/" description="リソースを用意し Worker をデプロイ。" />
-	<LinkCard title="初回セットアップウィザード" href="/ja/self-hosting/setup-wizard/" description="最初の管理者と最初のワークスペースを作成。" />
+	<LinkCard title="Cloudflare へデプロイ" href="/ja/self-hosting/deploy/" description="ボタンでデプロイし、あとでアップグレードする。" />
+	<LinkCard title="初回セットアップウィザード" href="/ja/self-hosting/setup-wizard/" description="最初の管理者を登録し、最初のワークスペースを作成。" />
 </CardGrid>
