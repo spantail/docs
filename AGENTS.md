@@ -11,5 +11,5 @@ The documentation site of [Spantail](https://github.com/spantail/spantail). Foll
 - The docs describe Spantail V2. Check every statement against the code on the `v2` branch of
   `spantail/spantail`; where a page and the code disagree, the code is right.
 - Keep it simple: no dependency, component, or option the docs do not need now.
-- Merging to `main` publishes the site. Never run `pnpm run deploy` or `wrangler deploy` by hand.
+- Merging to `main` publishes the site. Never run `wrangler deploy` by hand.
 - Done means `pnpm lint && pnpm typecheck && pnpm build && pnpm check:links` pass.

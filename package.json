@@ -13,8 +13,7 @@
 		"lint": "biome check .",
 		"lint:fix": "biome check --write .",
 		"typecheck": "astro check",
-		"check:links": "node scripts/check-links.mjs",
-		"deploy": "astro build && wrangler deploy"
+		"check:links": "node scripts/check-links.mjs"
 	},
 	"dependencies": {
 		"@astrojs/starlight": "^0.41.4",
