@@ -5,7 +5,7 @@ Japanese, built with [Astro](https://astro.build) + [Starlight](https://starligh
 (theme: [Nova](https://starlight-theme-nova.pages.dev), audience split:
 [starlight-sidebar-topics](https://starlight-sidebar-topics.netlify.app)).
 
-This repository holds the **V2** docs, published at <https://docs-v2.spantail.com> until Spantail
+This repository holds the **V2** docs, published at <https://v2docs.spantail.com> until Spantail
 v2.0 is released. The V1 docs at <https://docs.spantail.com> still come from `apps/docs` on the
 `main` branch of `spantail/spantail`; fix them there.
 
@@ -55,6 +55,6 @@ In one pull request:
 
 Merging it deploys the site and moves the domain here from the Worker that serves the V1 docs.
 Then check in the Cloudflare dashboard that `docs.spantail.com` belongs to `spantail-docs-v2`, and
-remove `docs-v2.spantail.com` if it is still attached. The app's help links are switched in
+remove `v2docs.spantail.com` if it is still attached. The app's help links are switched in
 `spantail/spantail` at the same time; see its
 [`docs/releasing.md`](https://github.com/spantail/spantail/blob/v2/docs/releasing.md).

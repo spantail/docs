@@ -14,7 +14,7 @@ const beaconToken = process.env.CF_BEACON_TOKEN;
 // API Reference (the logo/home also lands on User Guide). The Quick start is a
 // group at the top of the User Guide's sidebar, not a top-bar entry.
 export default defineConfig({
-	site: "https://docs-v2.spantail.com",
+	site: "https://v2docs.spantail.com",
 	integrations: [
 		starlight({
 			title: "Spantail docs",
