@@ -18,7 +18,7 @@ Cloudflare resources:
 | Resource | Binding | Role |
 | --- | --- | --- |
 | D1 database | `DB` | Primary database. |
-| R2 bucket | `UPLOADS` | User-uploaded media (avatars, workspace logos). |
+| R2 bucket | `UPLOADS` | User-uploaded media (avatars, workspace logos, project icons). |
 | Durable Object | `USER_HUB` | Realtime fan-out for live updates over hibernating WebSockets. |
 | Email Service | `EMAIL` | Outbound email. Optional and inert until you onboard a sending domain. |
 | Rate limiter | `INGEST_RATE_LIMITER` | Per-credential cap on the untrusted ingest path. |

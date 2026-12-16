@@ -141,7 +141,7 @@ pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-data
   npx wrangler d1 export spantail-db --remote --no-schema --output=spantail-data.sql
   ```
 - **fork からデプロイしたインスタンス**は、fork もビルドの設定もそのまま使えます。fork のページで **Sync fork** を押すと、データベースの更新とデプロイが行われます。手動でデプロイしたインスタンスは、[アップグレードの手順書](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-an-existing-instance)に従ってください。
-- **非常に大きなインスタンス**(V1 のモデル呼び出しが数十万件以上)では、先にデータベースのコピーでアップグレードを試してください。手順は [Upgrading to `v2.0.0`](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200) にあります。
+- **非常に大きなインスタンス**（V1 のモデル呼び出しが数十万件以上）では、先にデータベースのコピーでアップグレードを試してください。手順は [Upgrading to `v2.0.0`](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200) にあります。
 - **アップグレード後は、ユーザーにサインインし直すよう伝えます。** V1 の Claude Code プラグインはその時点で送信できなくなります。各ユーザーが端末ごとに次の 2 つを済ませるまで、活動は記録されません。
   1. [Claude プラグイン](/ja/guides/tools/claude-plugin/)を更新する。
   2. CLI をインストールし、`spantail signin` で[サインイン](/ja/guides/capturing-agents/#パソコンでサインインする)する。
