@@ -1,6 +1,21 @@
+# Dependencies
+node_modules/
+
 # Astro build output and generated types/cache
 dist/
 .astro/
 
-# dependencies
-node_modules/
+# Cloudflare local state
+.wrangler/
+
+# Local secrets
+.env
+.env.*
+.dev.vars
+
+# Claude Code per-user local settings
+.claude/settings.local.json
+
+# Editor / OS
+.DS_Store
+*.log

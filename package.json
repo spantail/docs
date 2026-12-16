@@ -1,14 +1,20 @@
 {
-	"name": "docs",
-	"version": "0.0.0",
+	"name": "spantail-docs",
 	"private": true,
 	"type": "module",
+	"packageManager": "pnpm@11.9.0",
+	"engines": {
+		"node": ">=24"
+	},
 	"scripts": {
 		"dev": "astro dev",
 		"build": "astro build",
 		"preview": "astro preview",
-		"deploy": "astro build && wrangler deploy",
-		"typecheck": "astro check"
+		"lint": "biome check .",
+		"lint:fix": "biome check --write .",
+		"typecheck": "astro check",
+		"check:links": "node scripts/check-links.mjs",
+		"deploy": "astro build && wrangler deploy"
 	},
 	"dependencies": {
 		"@astrojs/starlight": "^0.41.4",
@@ -20,7 +26,9 @@
 	},
 	"devDependencies": {
 		"@astrojs/check": "^0.9.4",
+		"@biomejs/biome": "^2.5.5",
 		"sharp": "^0.35.6",
+		"typescript": "^6.0.3",
 		"wrangler": "^4.114.0"
 	}
 }

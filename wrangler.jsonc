@@ -1,9 +1,11 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "spantail-docs",
+	"name": "spantail-docs-v2",
 	"compatibility_date": "2026-06-01",
 	// Static-only deployment: Astro builds to ./dist, served as Workers assets.
-	// There is no Worker entrypoint (`main`). Bind docs.spantail.com to this
-	// Worker via the Cloudflare dashboard / custom domains after the first deploy.
-	"assets": { "directory": "./dist" }
+	// There is no Worker entrypoint (`main`).
+	"assets": { "directory": "./dist" },
+	// A deploy takes this domain over from whatever Worker holds it. Do not set it to
+	// docs.spantail.com before the v2.0 release (see README.md).
+	"routes": [{ "pattern": "docs-v2.spantail.com", "custom_domain": true }]
 }

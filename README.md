@@ -1,55 +1,60 @@
-# Spantail documentation site
+# Spantail documentation
 
-The `docs` workspace package — the public documentation site for **docs.spantail.com**, built with
-[Astro](https://astro.build) + [Starlight](https://starlight.astro.build)
-(theme: [Nova](https://starlight-theme-nova.pages.dev),
-audience split: [starlight-sidebar-topics](https://starlight-sidebar-topics.netlify.app)).
+The documentation site of [Spantail](https://github.com/spantail/spantail), in English and
+Japanese, built with [Astro](https://astro.build) + [Starlight](https://starlight.astro.build)
+(theme: [Nova](https://starlight-theme-nova.pages.dev), audience split:
+[starlight-sidebar-topics](https://starlight-sidebar-topics.netlify.app)).
+
+This repository holds the **V2** docs, published at <https://docs-v2.spantail.com> until Spantail
+v2.0 is released. The V1 docs at <https://docs.spantail.com> still come from `apps/docs` on the
+`main` branch of `spantail/spantail`; fix them there.
+
+The site was moved here from `spantail/spantail` with its history. Issue and pull request numbers
+in commits from before the move refer to that repository.
+
+To contribute, read [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Run it locally
 
-All commands are run from the repo root (`pnpm` workspace). Each has a `docs:*` shortcut, or use
-`pnpm --filter docs run <script>` (keep `run` — `pnpm --filter docs deploy` would invoke pnpm's
-built-in `deploy` command, not this package's script).
+Prerequisites: Node.js 24+ and pnpm 11+.
 
 ```bash
-pnpm install                      # once, from the repo root
-pnpm docs:dev                     # dev server with hot reload → http://localhost:4321
-pnpm docs:build                   # production build into apps/docs/dist
-pnpm docs:preview                 # serve the production build locally
-pnpm docs:typecheck               # astro check (content + config types)
+pnpm install
+pnpm dev            # dev server with hot reload → http://localhost:4321
+pnpm build          # production build into dist/
+pnpm preview        # serve the production build
+pnpm lint           # biome check (use `pnpm lint:fix` to autofix)
+pnpm typecheck      # astro check (content + config types)
+pnpm check:links    # internal links and anchors in dist/; run `pnpm build` first
 ```
 
-### Checking search
-
-Pagefind (Starlight's built-in search) only indexes during a **production build**, not in `dev`.
-To try search locally:
-
-```bash
-pnpm docs:build && pnpm docs:preview
-```
-
-## Authoring content
-
-- Pages live in `src/content/docs/`. English is the root locale; Japanese mirrors it under
-  `src/content/docs/ja/` (same paths). Both locales are required.
-- Each page is Markdown/MDX with `title` + `description` frontmatter. The page slug comes from its
-  file path (e.g. `guides/reports.md` → `/guides/reports/`, `/ja/guides/reports/`).
-- The top bar (audiences) and each audience's sidebar are defined in **`astro.config.mjs`** via
-  `starlightSidebarTopics([...])`. Adding a page to the nav = create the file **and** add a
-  `{ slug: "..." }` entry to the matching topic's `items`.
-- The landing page (`src/content/docs/index.mdx` + its `ja` twin) is a Starlight `splash` page with
-  the cross-topic links; edit it when topics change.
-
-## Lint / format
-
-`astro.config.mjs` and `src/content.config.ts` are checked by Biome (`pnpm lint`). The
-`src/content/` tree (Markdown/MDX) is excluded from Biome in the root `biome.json`.
+Search (Pagefind) works only in a production build: `pnpm build && pnpm preview`.
 
 ## Deploy
 
-Static build deployed as Cloudflare Workers assets (`pnpm docs:deploy`, see `wrangler.jsonc`).
-Binding the `docs.spantail.com` custom domain is a one-time dashboard step.
+The [`Deploy` workflow](.github/workflows/deploy.yml) publishes every push to `main` as static
+assets of the Cloudflare Worker `spantail-docs-v2` ([`wrangler.jsonc`](wrangler.jsonc)), and
+attaches the Worker's custom domain. It needs these repository secrets:
 
-Cloudflare Web Analytics is opt-in: when the `CF_BEACON_TOKEN` environment variable is set at
-build time (a repository secret in the `Deploy docs` workflow), the beacon script is injected
-into every page; without it the build carries no analytics. The token stays out of the repo.
+| Secret | Value |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | A token with **Account → Workers Scripts → Edit** on the account that holds the `spantail.com` zone, and **Zone → Workers Routes → Edit** on `spantail.com` |
+| `CLOUDFLARE_ACCOUNT_ID` | The ID of that account |
+| `CF_BEACON_TOKEN` (optional) | The site token of Cloudflare Web Analytics. Without it the pages carry no analytics |
+
+### Switch to docs.spantail.com at the v2.0 release
+
+In one pull request:
+
+1. `astro.config.mjs`: set `site` to `https://docs.spantail.com`.
+2. `wrangler.jsonc`: set the route's `pattern` to `docs.spantail.com`, and remove the comment
+   above it.
+3. Delete `public/_headers`, which keeps the site out of search engines.
+4. Update the text that describes the time before the release: this README, `CONTRIBUTING.md`, and
+   `AGENTS.md` (search for `v2`).
+
+Merging it deploys the site and moves the domain here from the Worker that serves the V1 docs.
+Then check in the Cloudflare dashboard that `docs.spantail.com` belongs to `spantail-docs-v2`, and
+remove `docs-v2.spantail.com` if it is still attached. The app's help links are switched in
+`spantail/spantail` at the same time; see its
+[`docs/releasing.md`](https://github.com/spantail/spantail/blob/v2/docs/releasing.md).
