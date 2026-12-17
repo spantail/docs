@@ -122,7 +122,9 @@ files with those of the release, and keep your `wrangler.jsonc`. You need the lo
 An upgrade does not change the computers your users signed in on. When the release notes ask for it, each user,
 on every device:
 
-1. updates the CLI with `npm install --global spantail`,
+{/* Drop @next when v2.0 is released and npm's latest tag points to it. */}
+
+1. updates the CLI with `npm install --global spantail@next`,
 2. [signs in](/guides/capturing-agents/#sign-in-on-a-device) again with `spantail signin`,
    and restarts Claude Code and Codex, and
 3. in Codex, runs `/hooks` and trusts the Spantail hooks again.

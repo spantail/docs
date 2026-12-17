@@ -13,8 +13,10 @@ description: パソコンで一度サインインする。何が記録され、�
 
 1. ターミナルで Spantail の CLI をインストールし、サインインします。
 
+   <!-- Drop @next when v2.0 is released and npm's latest tag points to it. -->
+
    ```bash
-   npm install --global spantail
+   npm install --global spantail@next
    spantail signin
    ```
 

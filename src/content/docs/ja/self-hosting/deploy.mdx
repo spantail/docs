@@ -105,7 +105,9 @@ import { Steps } from "@astrojs/starlight/components";
 
 アップグレードしても、ユーザーがサインインした端末の設定は変わりません。リリースノートに指示があるときは、各ユーザーが端末ごとに次の手順を行います。
 
-1. `npm install --global spantail` で CLI を更新する。
+{/* Drop @next when v2.0 is released and npm's latest tag points to it. */}
+
+1. `npm install --global spantail@next` で CLI を更新する。
 2. `spantail signin` で[サインイン](/ja/guides/capturing-agents/#パソコンでサインインする)し直し、Claude Code と Codex を再起動する。
 3. Codex では、`/hooks` を実行し、Spantail のフックをもう一度信頼する。
 
