@@ -36,7 +36,7 @@ Your client shows the full list of tools. They cover:
 | | What it can do |
 |---|---|
 | Work entries | Log work, one entry or many at once, or against a GitHub issue. List, sum up, edit, and delete your entries. |
-| Agent activity | List and sum up sessions: how long agents worked, and the tokens of each. |
+| Agent activity | List and sum up sessions: how long agents worked, and the tokens of each. List the model calls of one session (`list_agent_session_calls`). |
 | Reports | Preview, create, and update reports, and send them to teammates or to your own inbox. |
 | Messages | Read the reports sent to you, comment and react, and mark, star, archive, or trash them. |
 | Search | Find your work entries and reports by text. |
