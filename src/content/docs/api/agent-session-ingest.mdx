@@ -29,6 +29,7 @@ Every field except `product` and `productSessionId` is optional; send what the h
 | --- | --- | --- |
 | `product` | `"claude_code"` or `"codex"` | The AI coding tool the session ran in. |
 | `productSessionId` | string (1–200) | The agent's own session id (Claude Code's `session.id`, Codex's `conversation.id`). With the token's user and the product, it identifies the session the OpenTelemetry export also feeds. |
+| `topLevelProductSessionId` | string (1–200), optional | Codex only. For a subagent, at any depth: the `productSessionId` of its top-level session. The subagent's tokens then count in that session, and it is not a session of its own. |
 | `startedAt` | ISO 8601, optional | When the session started. |
 | `endedAt` | ISO 8601, optional | When the session ended. |
 | `title` | string, optional | The session's title. Recorded only when it is one line of at most 200 characters (after trimming) and the user records titles; otherwise dropped, never cut. |

@@ -117,7 +117,7 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
 - `GET /api/v2/ingest-tokens` — 自分のサインインした端末: `id`、`kind`（サインインした端末は
   `machine`、[環境用トークン](#環境用トークンを発行する)は `environment`）、`machineName`（端末の
   名前か環境用トークンのラベル）、`createdAt`、`lastUsedAt`、`revokedAt`、`expiresAt`（null は
-  無期限）、`sessionCount`（そのトークンが送った AI エージェントセッションの数）、サインインした
+  無期限）、`sessionCount`（そのトークンで始まった AI エージェントセッションの数）、サインインした
   端末なら `scopes` と `access`（環境用トークンは null）。`access` は `{ "mode": "all" }` か
   `{ "mode": "selected", "workspaces": [{ "workspaceId", "name", "projects" }], "reachesNothing" }`
   で、`projects` は `{ "projectId", "name" }` の一覧かワークスペースごとなら null、`reachesNothing` は
@@ -125,7 +125,7 @@ curl -X POST "https://<your-instance>/api/v2/connect" \
   環境用トークンも、失効させるまで並びます。サインインした端末の `lastUsedAt` は 2 つのトークンの
   どちらの使用も含みます。
   トークン自体は返しません。`?includeRevoked=true` を付けると、セッションが残っている失効済みの
-  端末も並ぶので、紛失した端末が送ったものを[見つけて削除](/ja/api/agent-sessions/#セッションを削除する)
+  端末も並ぶので、紛失した端末で始まったセッションを[見つけて削除](/ja/api/agent-sessions/#セッションを削除する)
   できます。インスタンス管理者は `?ownerUserId=<id>` で他のユーザーの一覧を読めます。
 - `PUT /api/v2/ingest-tokens/:id/access` — サインインした端末のアクセス範囲を変更します。本文は
   許可時と同じ `{ "access" }` です（`204`）。端末 API トークンの次のリクエストから反映されます。

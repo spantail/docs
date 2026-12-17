@@ -27,18 +27,19 @@ You need [Node.js](https://nodejs.org/) 24 or later and, for Codex, Codex 0.174.
      **Administer** appears only for admins; leave it off unless you need it.
    - Under **Access**, keep **All workspaces and projects**, or limit the command to the ones you choose.
 4. Choose **Allow**. Allow only a code you started yourself: it lets that computer act as you.
-5. Restart Claude Code, Codex, and any editor that runs them. In Codex, run `/hooks` once and trust the
-   Spantail hooks.
+5. Restart Claude Code, Codex, and any editor that runs them. In Codex, run `/hooks` and trust the
+   Spantail hooks. Until you do, Codex sessions arrive incomplete. If you sign in again later, check
+   `/hooks` again: new hooks need your trust too.
 
 ![The "Allow a device to sign in" page: the device's name and code, what it may do, and its
 access.](../../../assets/capturing-agents/01-approve.png)
 
-If you use Claude Code, also install the [Claude plugin](/guides/tools/claude-plugin/). It adds each
-session's title, branch, and pull requests, and fills in what could not be sent while Spantail was
-unreachable.
-
 Work for a few minutes, then open [Agent activity](/guides/agent-activity/): your session is there. If
-it is not, run `spantail status`, or `/spantail:doctor` in Claude Code, to see why.
+it is not, run `spantail status`. It shows whether each agent is set up to send, and whether its last send
+succeeded.
+
+To log work and create reports from Claude Code as well, add the
+[Claude plugin](/guides/tools/claude-plugin/). Recording does not need it.
 
 :::note[If OpenTelemetry is already set up]
 Signing in stops without changing anything when your organization already collects these agents'
@@ -54,12 +55,18 @@ telemetry. Ask your administrator to
 | Tokens, per model | Yes | Yes |
 | Agent time | Yes, without the time it waited for you | Yes, including the time it waited for your approval |
 | Repository | Yes | Yes |
-| Branch | With the plugin | Yes |
-| Title | With the plugin | If the conversation has a name |
-| Pull requests | With the plugin | No |
+| Branch | Yes | Yes |
+| Title | Yes | If the conversation has a name |
+| Pull requests | Yes | No |
 
 **Your conversation is not recorded.** Prompts, answers, code, commands, and their output never stay in
 Spantail.
+
+### Codex subagents
+
+The subagents of a Codex session count in that session, however many levels there are. Its tokens include
+theirs; its agent time is its own only. Until you trust the hooks, each subagent appears as a separate
+session.
 
 ### Session titles
 

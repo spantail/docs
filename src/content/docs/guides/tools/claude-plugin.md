@@ -3,8 +3,10 @@ title: Claude plugin
 description: Log work and create reports without leaving Claude Code.
 ---
 
-After this page you can log work and create reports by asking Claude Code, and your Claude Code
-sessions show their title, branch, and pull requests in Spantail.
+After this page you can log work and create reports by asking Claude Code.
+
+The plugin is optional. [Signing in](/guides/capturing-agents/#sign-in-on-a-device) is enough to record
+your Claude Code sessions, with their title, branch, and pull requests.
 
 ## Install
 

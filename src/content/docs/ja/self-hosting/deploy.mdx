@@ -101,6 +101,14 @@ import { Steps } from "@astrojs/starlight/components";
 
 </Steps>
 
+### 各端末を更新する
+
+アップグレードしても、ユーザーがサインインした端末の設定は変わりません。リリースノートに指示があるときは、各ユーザーが端末ごとに次の手順を行います。
+
+1. `npm install --global spantail` で CLI を更新する。
+2. `spantail signin` で[サインイン](/ja/guides/capturing-agents/#パソコンでサインインする)し直し、Claude Code と Codex を再起動する。
+3. Codex では、`/hooks` を実行し、Spantail のフックをもう一度信頼する。
+
 ### 元に戻す
 
 アップグレード後に記録した内容は失われます。
@@ -144,9 +152,7 @@ pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-data
   ```
 - **fork からデプロイしたインスタンス**は、fork もビルドの設定もそのまま使えます。fork のページで **Sync fork** を押すと、データベースの更新とデプロイが行われます。手動でデプロイしたインスタンスは、[アップグレードの手順書](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-an-existing-instance)に従ってください。
 - **非常に大きなインスタンス**（V1 のモデル呼び出しが数十万件以上）では、先にデータベースのコピーでアップグレードを試してください。手順は [Upgrading to `v2.0.0`](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200) にあります。
-- **アップグレード後は、ユーザーにサインインし直すよう伝えます。** V1 の Claude Code プラグインはその時点で送信できなくなります。各ユーザーが端末ごとに次の 2 つを済ませるまで、活動は記録されません。
-  1. [Claude プラグイン](/ja/guides/tools/claude-plugin/)を更新する。
-  2. CLI をインストールし、`spantail signin` で[サインイン](/ja/guides/capturing-agents/#パソコンでサインインする)する。
+- **アップグレード後は、ユーザーにサインインし直すよう伝えます。** V1 の Claude Code プラグインはその時点で送信できなくなります。各ユーザーが[各端末を更新する](#各端末を更新する)の手順を済ませるまで、活動は記録されません。[Claude プラグイン](/ja/guides/tools/claude-plugin/)を使い続ける人は、プラグインも更新します。プラグインは任意で、活動の記録には要りません。
 - **V1 のセッションは見え方が少し変わります。** プロジェクト、時刻、トークンはそのままで、各ユーザーの「Claude Code - Unknown」エージェントに入ります。V1 は待ち時間も数えていたため、稼働時間は**不明**になります。タイトルはありません。
 
 ## Wrangler で手動デプロイする

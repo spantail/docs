@@ -29,6 +29,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | --- | --- | --- |
 | `product` | `"claude_code"` か `"codex"` | セッションが動いた AI コーディングツール（製品）。 |
 | `productSessionId` | string（1〜200） | エージェント自身のセッション ID（Claude Code の `session.id`、Codex の `conversation.id`）。トークンのユーザーと製品と合わせて、OpenTelemetry のエクスポートが送るのと同じセッションを指します。 |
+| `topLevelProductSessionId` | string（1〜200）、任意 | Codex だけ。サブエージェントのとき、何段目でも、いちばん上のセッションの `productSessionId` を指定します。サブエージェントのトークンはそのセッションに合計され、独立したセッションにはなりません。 |
 | `startedAt` | ISO 8601、任意 | セッションの開始時刻。 |
 | `endedAt` | ISO 8601、任意 | セッションの終了時刻。 |
 | `title` | string、任意 | セッションのタイトル。前後の空白を除いて 1 行・200 文字以内で、ユーザーがタイトルを記録する設定のときだけ記録します。それ以外は途中で切らずに捨てます。 |

@@ -117,6 +117,16 @@ files with those of the release, and keep your `wrangler.jsonc`. You need the lo
 
 </Steps>
 
+### Updating each device
+
+An upgrade does not change the computers your users signed in on. When the release notes ask for it, each user,
+on every device:
+
+1. updates the CLI with `npm install --global spantail`,
+2. [signs in](/guides/capturing-agents/#sign-in-on-a-device) again with `spantail signin`,
+   and restarts Claude Code and Codex, and
+3. in Codex, runs `/hooks` and trusts the Spantail hooks again.
+
 ### Going back
 
 What was recorded after the upgrade is lost.
@@ -172,9 +182,9 @@ their agent access tokens. Work entries and reports are never lost in the upgrad
   the upgrade on a copy of the database first. The steps are under
   [Upgrading to `v2.0.0`](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200).
 - **After the upgrade, tell your users to sign in again.** The V1 Claude Code plugin stops sending
-  at once, and activity from then on is not recorded until each user, on every device:
-  1. updates the [Claude plugin](/guides/tools/claude-plugin/), and
-  2. installs the CLI and [signs in](/guides/capturing-agents/#sign-in-on-a-device) with `spantail signin`.
+  at once, and activity from then on is not recorded until each user follows
+  [Updating each device](#updating-each-device). Whoever keeps using the
+  [Claude plugin](/guides/tools/claude-plugin/) updates it as well; it is optional, and recording does not need it.
 - **V1 sessions look a little different.** They keep their project, times, and tokens, and belong to each
   user's "Claude Code - Unknown" agent. Their agent time reads **Unknown**, because V1 counted waiting
   time too, and they have no title.

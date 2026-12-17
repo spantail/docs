@@ -115,7 +115,7 @@ Session-only: no token, a device API token included, can list, issue, or revoke 
 - `GET /api/v2/ingest-tokens` — your signed-in devices: `id`, `kind` (`machine` for a signed-in
   device, `environment` for an [environment token](#issue-an-environment-token)), `machineName`
   (the device's name or the environment token's label), `createdAt`, `lastUsedAt`, `revokedAt`,
-  `expiresAt` (null: it does not expire), `sessionCount` (the AI agent sessions it sent), and for
+  `expiresAt` (null: it does not expire), `sessionCount` (the AI agent sessions that began with it), and for
   a signed-in device `scopes` and `access` (null for an environment token). `access` is
   `{ "mode": "all" }`, or `{ "mode": "selected", "workspaces": [{ "workspaceId", "name",
   "projects" }], "reachesNothing" }`, where `projects` is a list of `{ "projectId", "name" }` or
@@ -123,7 +123,7 @@ Session-only: no token, a device API token included, can list, issue, or revoke 
   example after losing the memberships).
   `lastUsedAt` covers both of a signed-in device's tokens. Expired environment tokens stay
   listed until revoked. No token is ever returned. `?includeRevoked=true` also lists revoked devices that still carry sessions, so
-  you can [find and delete](/api/agent-sessions/#delete-sessions) what a lost device sent. An
+  you can [find and delete](/api/agent-sessions/#delete-sessions) the sessions that began on a lost device. An
   instance admin may pass `?ownerUserId=<id>` to read another user's.
 - `PUT /api/v2/ingest-tokens/:id/access` — change a signed-in device's access: `{ "access" }`,
   as when allowing the sign-in (`204`). It applies to the device API token's next request.
