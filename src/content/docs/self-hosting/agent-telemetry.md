@@ -24,8 +24,8 @@ Claude Code running in CI — with
 in on a CI runner, so instead you issue an **environment token** and store it as a secret; Claude
 Code then sends its activity over OpenTelemetry with that token.
 
-CI is captured over **OpenTelemetry only**. The [Claude plugin](/guides/tools/claude-plugin/) is
-not set up in CI, and its hooks are not meant to run there.
+CI is captured over **OpenTelemetry only**. Nobody signs in there, so the
+hooks that signing in sets up are not there either.
 
 ### 1. Issue an environment token
 
@@ -102,25 +102,26 @@ tokens per model and kind, agent time, start and end, and the repository.
 - **Where it goes** follows the [usual rules](/guides/capturing-agents/#where-sessions-go): a
   repository a workspace admin has linked to a project sends the session there, as long as you
   are a member of that workspace; otherwise it goes to **Other**.
-- **Not recorded in CI**, since there are no hooks: the title, the branch, a bot name, and an
-  explicit destination. Activity lost while Spantail was unreachable is not filled in later
+- **Not recorded in CI**, since there are no hooks: the title, the branch, pull requests, a bot
+  name, and an explicit destination. Activity lost while Spantail was unreachable is not filled in later
   either, because the runner's transcript is gone once the job ends.
 
 ### Revoke or clean up
 
 The token is listed under **Environment tokens** on **Settings → Devices & apps**, with its
 expiry. Revoke it from its ⋯ menu to stop it at once — when you stop using it, or if it may have leaked —
-and remove the secret from the repository. **Delete its sessions…** in the same menu deletes what it
-sent, in every workspace and in Other. Before it expires, issue a new token and replace the
-secret.
+and remove the secret from the repository. **Delete its sessions…** in the same menu deletes the
+sessions that began with this token, in every workspace and in Other. Before it expires,
+issue a new token and replace the secret.
 
 ## Bots
 
 A **bot** — an agent that acts on its own, such as an Orca bot — is yours: its activity is part of
 your agent activity, sent with your ingest token, and it belongs to no workspace. A bot is known by
 the name it gives itself when it reports its session: the `botName` field of the
-[session ingest API](/api/agent-session-ingest/), the endpoint the plugin's hooks also use.
-Sessions it ran show the bot's name next to the agent, to everyone who can see them.
+[session ingest API](/api/agent-session-ingest/), the endpoint that the hooks set up by
+signing in also use. Sessions it ran show the bot's name next to the agent, to everyone who can see
+them.
 
 - **Where its activity goes** follows the same rules as any other session. A bot that runs outside
   any repository, or wants a particular place, names its destination in the same report

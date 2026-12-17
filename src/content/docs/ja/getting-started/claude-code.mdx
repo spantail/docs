@@ -26,24 +26,24 @@ import { Steps } from "@astrojs/starlight/components";
 
    ![パソコンのサインインを許可する「端末のサインインを許可」のページ。](../../../../assets/capturing-agents/01-approve.ja.png)
 
-2. **プラグインを入れる**
+   Claude Code が動いていたら、再起動します。
 
-   Claude Code で次を実行します。
+2. **セッションを動かして、見つける**
+
+   Claude Code で数分作業します。そのあと、Spantail の右上の**エージェント活動**を開きます。リポジトリがまだプロジェクトに紐付いていないので、セッションは**その他**にあります。見えるのは自分だけです。
+
+   セッションを開き、**このリポジトリを紐付ける**から自分のプロジェクトを選びます。セッションがそこに移り、次からのセッションも同じプロジェクトに入ります。
+
+3. **Claude Code から自分の作業を記録する**（任意）
+
+   Spantail のプラグインを使います。Claude Code で次を実行します。
 
    ```
    /plugin marketplace add spantail/spantail
    /plugin install spantail@spantail
    ```
 
-   スコープを聞かれたら **user** を選び、終わったら Claude Code を再起動します。
-
-3. **セッションを動かして、見つける**
-
-   Claude Code で数分作業します。そのあと、Spantail の右上の**エージェント活動**を開きます。リポジトリがまだプロジェクトに紐付いていないので、セッションは**その他**にあります。見えるのは自分だけです。
-
-   セッションを開き、**このリポジトリを紐付ける**から自分のプロジェクトを選びます。セッションがそこに移り、次からのセッションも同じプロジェクトに入ります。
-
-4. **Claude Code から自分の作業を記録する**
+   スコープを聞かれたら **user** を選び、終わったら Claude Code を再起動します。作業が一区切りしたら、次を実行します。
 
    ```
    /spantail:log-work
@@ -53,7 +53,7 @@ import { Steps } from "@astrojs/starlight/components";
 
 </Steps>
 
-セッションが出てこないときは、`/spantail:doctor` を実行してください。
+セッションが出てこないときは、ターミナルで `spantail status` を実行し、理由を確かめてください。
 
 ## 次にすること
 

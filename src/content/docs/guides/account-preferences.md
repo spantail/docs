@@ -55,8 +55,8 @@ apps.](../../../assets/account/03-devices-apps.png)
 The ⋯ menu of each row can:
 
 - **Change access…** — limit it to some of your workspaces or projects.
-- **Delete its sessions…** — delete everything a device or a token sent, from every workspace. It cannot
-  be undone.
+- **Delete its sessions…** — delete every session that began on the device or with the token, from every
+  workspace. It cannot be undone.
 - **Revoke** — stop it at once. Do this when a computer is lost or a token may have leaked. What it sent
   stays.
 

@@ -25,8 +25,14 @@ workspaces, `signin` also asks which one to use by default.
 | Command | Description |
 |---|---|
 | `spantail signin` | Sign this computer in. Options: `--server` (address), `--name` (its name in the device list), `--workspace` (default workspace), `--no-claude-code` and `--no-codex` (leave an agent out), `--replace-otel` (replace OpenTelemetry settings you made yourself). |
-| `spantail status` | Show who you are signed in as, your workspaces, and whether each agent sends its activity. |
+| `spantail status` | Show who you are signed in as, your workspaces, and, for each agent, whether it sends its activity, whether its hooks are set up, and whether the last send succeeded. |
 | `spantail signout` | Sign this computer out and undo what `signin` set up. |
+
+Two lines of `spantail status` help when sessions are missing or incomplete:
+
+- **Hooks** — the hooks `signin` sets up in each agent send what completes a session, such as its title and
+  branch. If they are `missing`, sign in again. In Codex, also trust them with `/hooks`.
+- **Last send** — when the hooks last sent something, and the reason if it failed.
 
 ## Examples
 
