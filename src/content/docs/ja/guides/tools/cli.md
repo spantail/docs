@@ -11,8 +11,10 @@ description: ターミナルやスクリプトから Spantail を使う。
 
 Node.js 24 以降が必要です。
 
+<!-- Drop @next when v2.0 is released and npm's latest tag points to it. -->
+
 ```bash
-npm install --global spantail
+npm install --global spantail@next
 spantail signin
 ```
 

@@ -13,8 +13,10 @@ already have it.
 
 You need Node.js 24 or later.
 
+<!-- Drop @next when v2.0 is released and npm's latest tag points to it. -->
+
 ```bash
-npm install --global spantail
+npm install --global spantail@next
 spantail signin
 ```
 

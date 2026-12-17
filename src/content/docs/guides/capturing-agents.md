@@ -14,8 +14,10 @@ You need [Node.js](https://nodejs.org/) 24 or later and, for Codex, Codex 0.174.
 
 1. In a terminal, install the Spantail CLI and sign in:
 
+   <!-- Drop @next when v2.0 is released and npm's latest tag points to it. -->
+
    ```bash
-   npm install --global spantail
+   npm install --global spantail@next
    spantail signin
    ```
 
