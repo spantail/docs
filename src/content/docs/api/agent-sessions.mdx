@@ -223,8 +223,7 @@ Returns one session object, or `404` when it does not exist or you cannot read i
 
 Returns the session's model calls one by one, oldest first. You need read access to the session; a
 session you cannot read answers `404`. The calls of its subagents are included, for Codex too, so
-the tokens of all the calls add up to the session's. The exception is a session carried over from V1
-that has tokens but no calls.
+the tokens of all the calls add up to the session's.
 
 | Query | Type | Description |
 | --- | --- | --- |
