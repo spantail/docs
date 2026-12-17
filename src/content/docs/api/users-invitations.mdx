@@ -155,8 +155,9 @@ Instance admin only. Returns `204 No Content`.
 
 <Aside type="caution">
 You cannot delete your own account or the last instance admin. Deleting a user who **owns a
-workspace** is blocked with `409` — reassign or delete the workspace first, so its members
-are not orphaned.
+workspace** is blocked with `409` — delete the workspace first, so its members
+are not orphaned. Deleting a user permanently removes their work entries, AI agent sessions, and reports, including the
+copies other people received and the share links.
 </Aside>
 
 ## The invitation object

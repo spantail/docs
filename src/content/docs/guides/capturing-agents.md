@@ -78,6 +78,9 @@ Spantail places each session when it starts:
    session goes to that project.
 3. Otherwise it goes to **Other**, which only you can see.
 
+A link file added later also moves a session that has already started, once you continue it. The whole session
+moves, so what only you could see in **Other** becomes visible to the members of the place it moves to.
+
 A session is never placed in a workspace you are not a member of. It goes to **Other** instead. Nothing
 there needs fixing; to move a session out, see
 [Sort activity in Other](/guides/agent-activity/#sort-activity-in-other).

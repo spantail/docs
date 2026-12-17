@@ -53,7 +53,8 @@ You can't remove the role from yourself.
 When someone leaves, choose **Stop sign-in…** in their **⋯** menu. They are signed out everywhere at once, and their
 devices and apps stop too. Their work stays. **Allow sign-in** lets them back in.
 
-**Delete user…** is for accounts made by mistake. It deletes the person's work entries and reports for good. Someone
-who owns a workspace can't be deleted until that workspace is deleted.
+**Delete user…** is for accounts made by mistake. It deletes the person's work entries, agent activity, and
+reports for good. The reports other people received from them and their share links go too. Someone who owns a
+workspace can't be deleted until that workspace is deleted.
 
 You can't stop or delete yourself.

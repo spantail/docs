@@ -44,6 +44,15 @@ sessions in the repository go to each person's **Other**.
 
 To move a repository to another project, unlink it, then link it to the new one.
 
+## When a repository is renamed on GitHub
+
+1. Unlink the old name.
+2. Link the new name to the same project.
+3. Link the old name to the same project too, [by name](#link-a-repository). People whose copy of the repository
+   still uses the old name need it.
+
+If the list already shows the new name, only step 3 is left.
+
 ## Next
 
 Each member adds their own GitHub account once before commenting `@spantail`. Send them to

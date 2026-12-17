@@ -48,8 +48,8 @@ request.](../../../assets/agent-activity/03-session-panel.png)
 Spantail does not keep the conversation, the code, or the commands. See
 [What is recorded](/guides/capturing-agents/#what-is-recorded).
 
-**Delete** removes your session for good. Work entries you logged from it stay. The same panel opens from
-Home and project pages.
+**Delete** removes your session for good. Work entries you logged from it stay. If you continue a deleted
+session, it is recorded again. The same panel opens from Home and project pages.
 
 ## Sort activity in Other
 
