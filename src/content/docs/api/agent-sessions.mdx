@@ -33,7 +33,8 @@ product, such as Claude Code or Codex — with the subagents it started counted 
 | `hasWorkEntry` | boolean | Whether a [work entry](/api/work-entries/) of the session's user is linked to it. |
 
 A quantity the agent has not reported is `null`, never `0`. Elapsed time is not a field: compute
-`endedAt - startedAt` when you need it. Raw per-model-call events have no read endpoint.
+`endedAt - startedAt` when you need it. `usage` is a total; the
+[model calls](#get-a-sessions-model-calls) behind it are read one by one.
 
 ## Who can read a session
 
@@ -215,6 +216,72 @@ has no GitHub repository, and `409 conflict` when the repository is already mapp
 `GET /api/v2/agent-sessions/:id` <Badge text="scope: read" variant="note" />
 
 Returns one session object, or `404` when it does not exist or you cannot read it.
+
+## Get a session's model calls
+
+`GET /api/v2/agent-sessions/:id/calls` <Badge text="scope: read" variant="note" />
+
+Returns the session's model calls one by one, oldest first. You need read access to the session; a
+session you cannot read answers `404`. The calls of its subagents are included, for Codex too, so
+the tokens of all the calls add up to the session's.
+
+| Query | Type | Description |
+| --- | --- | --- |
+| `limit` | integer (1–1000), optional | Page size; default 50. |
+| `offset` | integer, optional | Rows to skip; default 0. |
+
+Each call has these fields. **Null means unknown**, never 0, unless the table says otherwise.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `requestId` | string \| null | The id the AI provider gave the call. |
+| `timestamp` | string | ISO 8601 UTC. |
+| `model` | string | The model. |
+| `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheCreationTokens` | integer | Tokens per kind. The four kinds are disjoint. |
+| `reasoningOutputTokens` | integer \| null | Reasoning tokens. They are part of `outputTokens`; do not add them. |
+| `effort` | string \| null | The reasoning effort, such as `high`. |
+| `serviceTier` | string \| null | The service tier, in the AI provider's own words. Codex's fast mode is `priority`. |
+| `speed` | string \| null | Claude Code only: `standard`, or `fast` in fast mode. |
+| `subagentId` | string \| null | The subagent that made the call. Null for the session's own calls, or when unknown. |
+| `durationMs` | integer \| null | Claude Code only: how long the call took in milliseconds, retries included. |
+| `timeToFirstChunkMs` | integer \| null | The time to the first part of the response, in milliseconds. |
+
+<Aside type="caution">
+Do not compare `timeToFirstChunkMs` between products: they measure it differently. Claude Code
+measures from the start of the request to the first event of the response; Codex from when the
+response starts to arrive to its first output item.
+</Aside>
+
+<Tabs>
+<TabItem label="curl">
+```bash
+curl "https://<your-instance>/api/v2/agent-sessions/$SESSION_ID/calls?limit=1000" \
+  -H "Authorization: Bearer $SPANTAIL_TOKEN"
+```
+</TabItem>
+<TabItem label="Response (200)">
+```json
+[
+  {
+    "requestId": "req_011C…",
+    "timestamp": "2026-12-03T10:00:05.000Z",
+    "model": "claude-opus-5-5",
+    "inputTokens": 2,
+    "outputTokens": 77,
+    "cacheReadTokens": 12325,
+    "cacheCreationTokens": 26020,
+    "reasoningOutputTokens": 31,
+    "effort": "high",
+    "serviceTier": "standard",
+    "speed": "standard",
+    "subagentId": null,
+    "durationMs": 4210,
+    "timeToFirstChunkMs": 980
+  }
+]
+```
+</TabItem>
+</Tabs>
 
 ## Get a work entry's linked sessions
 

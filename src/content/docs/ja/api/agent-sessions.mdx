@@ -34,8 +34,7 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `hasWorkEntry` | boolean | セッションのユーザーの[作業記録](/ja/api/work-entries/)が紐づいているかどうか。 |
 
 エージェントが報告していない量は `0` ではなく `null` です。経過時間はフィールドにありません。必要なら
-`endedAt - startedAt` で求めてください。モデル呼び出しごとの生のイベントを読み出すエンドポイントは
-ありません。
+`endedAt - startedAt` で求めてください。`usage` は合計です。もとになる[モデル呼び出し](#セッションのモデル呼び出しを取得する)は 1 件ずつ取得できます。
 
 ## セッションを読める人
 
@@ -216,6 +215,68 @@ curl "https://<your-instance>/api/v2/agent-sessions?workspaceId=$WORKSPACE_ID&fr
 `GET /api/v2/agent-sessions/:id` <Badge text="scope: read" variant="note" />
 
 セッションのオブジェクトを 1 つ返します。存在しないか、読めない場合は `404` です。
+
+## セッションのモデル呼び出しを取得する
+
+`GET /api/v2/agent-sessions/:id/calls` <Badge text="scope: read" variant="note" />
+
+セッションのモデル呼び出しを、古いものから 1 件ずつ返します。セッションを読める必要があり、読めないセッションには `404` を返します。Codex も含めて、サブエージェントの呼び出しも入るので、すべての呼び出しのトークンを足すとセッションのトークンと一致します。
+
+| クエリ | 型 | 説明 |
+| --- | --- | --- |
+| `limit` | integer（1〜1000）、任意 | 1 ページの件数。既定は 50。 |
+| `offset` | integer、任意 | 読み飛ばす件数。既定は 0。 |
+
+各呼び出しのフィールドは次のとおりです。表に断りがない限り、**null は不明を表し**、0 ではありません。
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `requestId` | string \| null | AI プロバイダーが呼び出しに付けた ID。 |
+| `timestamp` | string | ISO 8601（UTC）。 |
+| `model` | string | モデル。 |
+| `inputTokens`、`outputTokens`、`cacheReadTokens`、`cacheCreationTokens` | integer | 種類ごとのトークン数。4 つの種類は重なりません。 |
+| `reasoningOutputTokens` | integer \| null | 推論のトークン数。`outputTokens` に含まれているので、足さないでください。 |
+| `effort` | string \| null | 推論の強さ（effort）。`high` など。 |
+| `serviceTier` | string \| null | サービスティア。AI プロバイダーの呼び方のままです。Codex の fast モードは `priority` です。 |
+| `speed` | string \| null | Claude Code だけ。`standard` か、fast モードなら `fast`。 |
+| `subagentId` | string \| null | 呼び出しをしたサブエージェント。セッション自身の呼び出しか、不明なら null。 |
+| `durationMs` | integer \| null | Claude Code だけ。呼び出しにかかった時間（ミリ秒）。再試行も含みます。 |
+| `timeToFirstChunkMs` | integer \| null | 最初の応答までの時間（ミリ秒）。 |
+
+<Aside type="caution">
+`timeToFirstChunkMs` は製品によって測り方が違うので、製品をまたいで比べないでください。Claude Code はリクエストの開始から応答の最初のイベントまで、Codex は応答が届き始めてから最初の出力項目までを測ります。
+</Aside>
+
+<Tabs>
+<TabItem label="curl">
+```bash
+curl "https://<your-instance>/api/v2/agent-sessions/$SESSION_ID/calls?limit=1000" \
+  -H "Authorization: Bearer $SPANTAIL_TOKEN"
+```
+</TabItem>
+<TabItem label="Response (200)">
+```json
+[
+  {
+    "requestId": "req_011C…",
+    "timestamp": "2026-12-03T10:00:05.000Z",
+    "model": "claude-opus-5-5",
+    "inputTokens": 2,
+    "outputTokens": 77,
+    "cacheReadTokens": 12325,
+    "cacheCreationTokens": 26020,
+    "reasoningOutputTokens": 31,
+    "effort": "high",
+    "serviceTier": "standard",
+    "speed": "standard",
+    "subagentId": null,
+    "durationMs": 4210,
+    "timeToFirstChunkMs": 980
+  }
+]
+```
+</TabItem>
+</Tabs>
 
 ## 作業記録に紐づくセッションを取得する
 

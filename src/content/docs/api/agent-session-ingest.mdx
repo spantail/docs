@@ -51,6 +51,11 @@ Each item in `events`:
 | `timestamp` | ISO 8601 | When the call was made. |
 | `model` | string (1–200) | The model. |
 | `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheCreationTokens` | integer ≥ 0 | Tokens per kind, in disjoint buckets. |
+| `reasoningOutputTokens` | integer ≥ 0, optional | Reasoning tokens, already counted in `outputTokens`. |
+| `effort` | string (1–50), optional | The reasoning effort, such as `high`. |
+| `serviceTier` | string (1–50), optional | The service tier, in the AI provider's own words. |
+| `speed` | string (1–50), optional | Claude Code's `standard`, or `fast` in fast mode. |
+| `subagentId` | string (1–200), optional | Claude Code only: the subagent that made the call. For a Codex subagent, send `topLevelProductSessionId` instead. |
 | `appVersion` | string (1–100), optional | The agent's version. |
 
 Each item in `turns` — a completed Codex turn, as its session file records it:

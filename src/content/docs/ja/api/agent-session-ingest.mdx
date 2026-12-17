@@ -51,6 +51,11 @@ import { Aside, Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 | `timestamp` | ISO 8601 | 呼び出しの時刻。 |
 | `model` | string（1〜200） | モデル。 |
 | `inputTokens`、`outputTokens`、`cacheReadTokens`、`cacheCreationTokens` | 0 以上の整数 | 種類ごとのトークン数（重なりの無い区分）。 |
+| `reasoningOutputTokens` | 0 以上の整数、任意 | 推論のトークン数。`outputTokens` に含まれている分です。 |
+| `effort` | string（1〜50）、任意 | 推論の強さ（effort）。`high` など。 |
+| `serviceTier` | string（1〜50）、任意 | サービスティア。AI プロバイダーの呼び方のまま送ります。 |
+| `speed` | string（1〜50）、任意 | Claude Code の `standard` か、fast モードなら `fast`。 |
+| `subagentId` | string（1〜200）、任意 | Claude Code だけ。呼び出しをしたサブエージェント。Codex のサブエージェントでは、代わりに `topLevelProductSessionId` を送ります。 |
 | `appVersion` | string（1〜100）、任意 | エージェントのバージョン。 |
 
 `turns` の各要素（Codex のセッションファイルに記録された、完了したターン）:
