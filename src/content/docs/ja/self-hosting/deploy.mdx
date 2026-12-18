@@ -154,7 +154,7 @@ pnpm exec wrangler d1 execute spantail-restored --remote --file=../spantail-data
   ```
 - **fork からデプロイしたインスタンス**は、fork もビルドの設定もそのまま使えます。fork のページで **Sync fork** を押すと、データベースの更新とデプロイが行われます。手動でデプロイしたインスタンスは、[アップグレードの手順書](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-an-existing-instance)に従ってください。
 - **非常に大きなインスタンス**（V1 のモデル呼び出しが数十万件以上）では、先にデータベースのコピーでアップグレードを試してください。手順は [Upgrading to `v2.0.0`](https://github.com/spantail/spantail/blob/main/docs/deploy.md#upgrading-to-v200) にあります。
-- **アップグレード後は、ユーザーにサインインし直すよう伝えます。** V1 の Claude Code プラグインはその時点で送信できなくなります。各ユーザーが[各端末を更新する](#各端末を更新する)の手順を済ませるまで、活動は記録されません。[Claude プラグイン](/ja/guides/tools/claude-plugin/)を使い続ける人は、プラグインも更新します。プラグインは任意で、活動の記録には要りません。
+- **アップグレード後は、ユーザーにサインインし直すよう伝えます。** V1 の Claude Code プラグインはその時点で送信できなくなります。各ユーザーが[各端末を更新する](#各端末を更新する)の手順でサインインし直すまで、活動は記録されません。[Claude プラグイン](/ja/guides/tools/claude-plugin/)を使い続ける人は、プラグインも更新します。プラグインは任意で、活動の記録には要りません。
 - **V1 のセッションは見え方が少し変わります。** プロジェクト、時刻、トークンはそのままで、各ユーザーの「Claude Code - Unknown」エージェントに入ります。V1 は待ち時間も数えていたため、稼働時間は**不明**になります。タイトルはありません。
 
 ## Wrangler で手動デプロイする

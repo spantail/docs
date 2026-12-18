@@ -32,9 +32,16 @@ See the bindings and secrets in detail on the [Configuration](/self-hosting/conf
 - To upgrade, to deploy by hand, or to try Spantail on your own machine: **Node.js 24+**, **pnpm 11+**, and
   Git. Deploying with the button needs none of them
 
-The **Workers Free plan is enough** to run the core, live updates included: each user's realtime
-hub is a Durable Object that hibernates between changes, and a browser tab stays connected only
-while it is visible and in use, so the Durable Object usage stays small.
+Spantail runs on the **Workers Free plan**, but we recommend the **Workers Paid plan** (USD 5 a
+month). Workers Free allows [10 ms of CPU time per request](https://developers.cloudflare.com/workers/platform/limits/#cpu-time),
+and in normal use more than half of Spantail's requests take longer. Cloudflare lets a Worker run
+over the limit now and then, but one that does so consistently may be cut off with Error 1102. The
+number of requests is not the problem: normal use stays far below the Free plan's
+[100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/#daily-requests).
+
+Live updates work on either plan: each user's realtime hub is a Durable Object that hibernates
+between changes, and a browser tab stays connected only while it is visible and in use, so the
+Durable Object usage stays small.
 
 **Email delivery** is optional and off by default: Cloudflare Email Service needs a Workers Paid
 plan and a verified sending domain. Until you enable it in
