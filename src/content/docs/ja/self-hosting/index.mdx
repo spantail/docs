@@ -27,7 +27,9 @@ REST API（`/api/v2`）、MCP エンドポイント（`/mcp`）、公開共有�
 - Cloudflare アカウントで **R2 を有効にしておくこと**。無料枠がありますが、支払い方法の登録が必要です
 - アップグレード、手動デプロイ、手元のパソコンでの試用には、**Node.js 24+**、**pnpm 11+**、Git。ボタンでのデプロイには要りません
 
-コア機能は、画面のリアルタイム更新も含めて、**Workers Free プランで十分**に動きます。リアルタイム更新にはユーザーごとに 1 つの Durable Object を使いますが、更新がない間は休止します。ブラウザのタブが接続するのも、表示中で操作されている間だけなので、Durable Object の使用量はわずかです。
+Spantail は **Workers Free プラン**でも動きますが、**Workers Paid プラン**（月額 5 米ドル）をおすすめします。Workers Free で使える [CPU 時間は 1 リクエストあたり 10 ms](https://developers.cloudflare.com/workers/platform/limits/#cpu-time) で、普段の使い方でも Spantail のリクエストの半数以上がこれを超えます。Cloudflare はたまに超えるだけなら許容しますが、超え続けると Error 1102 で打ち切られることがあります。リクエスト数は問題になりません。普段の使い方なら、Free プランの [1 日 100,000 リクエスト](https://developers.cloudflare.com/workers/platform/limits/#daily-requests)を大きく下回ります。
+
+画面のリアルタイム更新は、どちらのプランでも動きます。リアルタイム更新にはユーザーごとに 1 つの Durable Object を使いますが、更新がない間は休止します。ブラウザのタブが接続するのも、表示中で操作されている間だけなので、Durable Object の使用量はわずかです。
 
 **メール配信**は任意で、最初はオフです。送信には Cloudflare Email Service を使うため、Workers Paid プランと認証済みの送信ドメインが必要です。[メールとサインイン](/ja/admin/email-sign-in/)でオンにするまでは、自動生成されたパスワードを使ってメンバーを直接追加します（パスワードでのサインインをオフにしている場合は、パスワードなしで追加し、本人が Google か GitHub でサインインします）。
 
